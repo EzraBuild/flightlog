@@ -1,0 +1,213 @@
+import {
+  clip,
+  emptyWarnings,
+  type AgentKind,
+  type Clipped,
+  type ParseWarnings,
+  type Session,
+  type SessionMeta,
+  type Step,
+  type ToolStep,
+} from '../model.js';
+
+/** A parser that is fed one log line at a time, so huge files never sit in memory. */
+export interface LineParser {
+  /**
+   * Called with the first bytes of a line (decoded as latin1). Returning true
+   * skips the line without decoding or parsing it. Optional fast path.
+   */
+  skipByPrefix?(prefix: string): boolean;
+  push(line: string, lineNo: number): void;
+  finish(): Session;
+}
+
+export interface ParserOptions {
+  /** Absolute path of the log file, stored in the session meta. */
+  file: string;
+  /** Session id to use when the log does not contain one (e.g. from the file name). */
+  fallbackSessionId?: string;
+  /** Marks every step as coming from this subagent. */
+  agentId?: string;
+}
+
+export function parseTimestamp(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value < 1e12 ? value * 1000 : value;
+  }
+  if (typeof value !== 'string' || value === '') return null;
+  const t = Date.parse(value);
+  return Number.isNaN(t) ? null : t;
+}
+
+export function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v);
+}
+
+export const str = (v: unknown): string | undefined => (typeof v === 'string' ? v : undefined);
+export const num = (v: unknown): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+
+/** Stringify a tool input for display, clipped. */
+export function clipJson(value: unknown): Clipped {
+  if (value === undefined) return { text: '' };
+  if (typeof value === 'string') return clip(value);
+  try {
+    return clip(JSON.stringify(value, null, 2));
+  } catch {
+    return { text: String(value) };
+  }
+}
+
+/** First line of a text, shortened for titles. */
+export function firstLine(text: string, max = 120): string {
+  const line =
+    text
+      .trim()
+      .split(/\r?\n/)
+      .find((l) => l.trim() !== '') ?? '';
+  const t = line.trim();
+  return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
+}
+
+/** Shared state and helpers used by every agent's parser. */
+export class SessionBuilder {
+  readonly steps: Step[] = [];
+  readonly warnings: ParseWarnings = emptyWarnings();
+  readonly meta: SessionMeta;
+  private readonly toolsById = new Map<string, ToolStep>();
+  private readonly cwdSet = new Set<string>();
+  private readonly modelSet = new Set<string>();
+  private seq = 0;
+
+  constructor(
+    agent: AgentKind,
+    readonly opts: ParserOptions,
+  ) {
+    const sessionId = opts.fallbackSessionId ?? '';
+    this.meta = {
+      id: `${agent}:${sessionId}`,
+      agent,
+      sessionId,
+      file: opts.file,
+      cwd: null,
+      cwds: [],
+      gitBranch: null,
+      title: '',
+      titleSource: 'none',
+      startedAt: null,
+      endedAt: null,
+      models: [],
+      agentVersion: null,
+      prLinks: [],
+    };
+  }
+
+  nextId(prefix = 's'): string {
+    return `${this.opts.agentId ? this.opts.agentId + '.' : ''}${prefix}${this.seq++}`;
+  }
+
+  add<T extends Step>(step: T): T {
+    if (this.opts.agentId) step.agentId = this.opts.agentId;
+    this.steps.push(step);
+    if (step.kind === 'tool') this.toolsById.set(step.toolId, step);
+    return step;
+  }
+
+  tool(id: string): ToolStep | undefined {
+    return this.toolsById.get(id);
+  }
+
+  setSessionId(id: string | undefined): void {
+    if (!id || this.meta.sessionId === id) return;
+    if (!this.meta.sessionId || this.meta.sessionId === this.opts.fallbackSessionId) {
+      this.meta.sessionId = id;
+      this.meta.id = `${this.meta.agent}:${id}`;
+    }
+  }
+
+  seeTime(ts: number | null): void {
+    if (ts === null) return;
+    if (this.meta.startedAt === null || ts < this.meta.startedAt) this.meta.startedAt = ts;
+    if (this.meta.endedAt === null || ts > this.meta.endedAt) this.meta.endedAt = ts;
+  }
+
+  seeCwd(cwd: string | undefined): void {
+    if (!cwd) return;
+    if (this.meta.cwd === null) this.meta.cwd = cwd;
+    if (!this.cwdSet.has(cwd)) {
+      this.cwdSet.add(cwd);
+      this.meta.cwds.push(cwd);
+    }
+  }
+
+  seeModel(model: string | undefined): void {
+    if (!model || model.startsWith('<')) return;
+    if (!this.modelSet.has(model)) {
+      this.modelSet.add(model);
+      this.meta.models.push(model);
+    }
+  }
+
+  setTitle(title: string, source: SessionMeta['titleSource']): void {
+    const rank = { none: 0, prompt: 1, agent: 2, custom: 3 } as const;
+    const t = title.trim();
+    if (!t) return;
+    if (rank[source] >= rank[this.meta.titleSource]) {
+      // Prompts only set the title once (the first prompt wins).
+      if (source === 'prompt' && this.meta.titleSource === 'prompt') return;
+      this.meta.title = firstLine(t, 120);
+      this.meta.titleSource = source;
+    }
+  }
+
+  skip(type: string): void {
+    this.warnings.skipped[type] = (this.warnings.skipped[type] ?? 0) + 1;
+  }
+
+  corrupt(lineNo: number): void {
+    this.warnings.corruptLines++;
+    if (this.warnings.corruptLineNumbers.length < 20) this.warnings.corruptLineNumbers.push(lineNo);
+  }
+
+  unknown(recordType: string, raw: string, ts: number | null): void {
+    this.warnings.unknownRecords++;
+    this.add({
+      kind: 'unknown',
+      id: this.nextId('u'),
+      ts,
+      recordType,
+      preview: clip(raw, 2000),
+    });
+  }
+
+  note(text: string): void {
+    if (!this.warnings.notes.includes(text)) this.warnings.notes.push(text);
+  }
+
+  finish(): Session {
+    if (this.meta.titleSource === 'none') {
+      // Sessions with only slash commands (e.g. "/model opus") still get a name.
+      const first = this.steps.find((s) => s.kind === 'prompt');
+      if (first && first.kind === 'prompt' && first.text.text.trim()) {
+        this.meta.title = firstLine(first.text.text, 120);
+        this.meta.titleSource = 'prompt';
+      } else this.meta.title = 'Untitled session';
+    }
+    // Tool calls that never got a result: still running, or the agent stopped.
+    for (const step of this.steps) {
+      if (step.kind === 'tool' && step.status === 'pending' && step.ts !== null) {
+        const last = this.meta.endedAt;
+        if (last !== null && last - step.ts > 0) step.status = 'interrupted';
+      }
+    }
+    return { meta: this.meta, steps: this.steps, warnings: this.warnings };
+  }
+}
+
+/** Remove harness-injected wrappers that are not the user's own words. */
+export function stripInjected(text: string): string {
+  return text
+    .replace(/<system-reminder>[\s\S]*?<\/system-reminder>/g, '')
+    .replace(/<ide_[a-z_]+>[\s\S]*?<\/ide_[a-z_]+>/g, '')
+    .trim();
+}

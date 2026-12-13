@@ -35,6 +35,6 @@ fi
 
 gh pr merge "$pr" --squash --delete-branch
 git switch main
-git pull --ff-only
+git pull --ff-only --prune
 git branch -D "$branch" 2>/dev/null || true
 echo "Merged PR #$pr and updated main."

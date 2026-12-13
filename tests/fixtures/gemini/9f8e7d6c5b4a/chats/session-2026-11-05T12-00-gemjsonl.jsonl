@@ -1,0 +1,9 @@
+{"sessionId":"gem-jsonl-0002","projectHash":"9f8e7d6c5b4a","startTime":"2026-11-05T12:00:00.000Z","lastUpdated":"2026-11-05T12:00:00.000Z","kind":"main"}
+{"id":"j1","timestamp":"2026-11-05T12:00:01.000Z","type":"user","content":[{"text":"first try"}]}
+{"id":"j2","timestamp":"2026-11-05T12:00:02.000Z","type":"gemini","content":"abandoned answer","model":"gemini-3-flash"}
+{"$rewindTo":"j1"}
+{"id":"j3","timestamp":"2026-11-05T12:01:00.000Z","type":"user","content":[{"text":"Add a dark mode toggle"}]}
+{"id":"j4","timestamp":"2026-11-05T12:01:05.000Z","type":"gemini","content":"","model":"gemini-3-flash","toolCalls":[{"id":"w1","name":"write_file","args":{"file_path":"/home/dev/store/src/theme.ts","content":"export const dark = true;\n"},"status":"executing","timestamp":"2026-11-05T12:01:06.000Z"}]}
+{"$patch":{"id":"j4","toolCalls":[{"id":"w1","result":[{"functionResponse":{"id":"w1","name":"write_file","response":{"output":"Created file"}}}]}]}}
+{"id":"j4","timestamp":"2026-11-05T12:01:05.000Z","type":"gemini","content":"Added the toggle.","model":"gemini-3-flash","tokens":{"input":900,"output":40,"cached":0,"thoughts":0,"tool":0,"total":940},"toolCalls":[{"id":"w1","name":"write_file","args":{"file_path":"/home/dev/store/src/theme.ts","content":"export const dark = true;\n"},"status":"success","timestamp":"2026-11-05T12:01:06.000Z","result":[{"functionResponse":{"id":"w1","name":"write_file","response":{"output":"Created file"}}}],"resultDisplay":{"fileDiff":"--- theme.ts\n+++ theme.ts\n@@ -0,0 +1 @@\n+export const dark = true;\n","fileName":"theme.ts","filePath":"/home/dev/store/src/theme.ts","originalContent":null,"newContent":"export const dark = true;\n","isNewFile":true}}]}
+{"$set":{"summary":"Dark mode toggle","lastUpdated":"2026-11-05T12:02:00.000Z"}}
