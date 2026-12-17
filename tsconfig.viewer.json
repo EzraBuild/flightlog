@@ -5,5 +5,5 @@
     "jsx": "react-jsx",
     "types": ["vite/client"]
   },
-  "include": ["src/viewer", "src/core"]
+  "include": ["src/viewer", "src/core", "tests/perf/scroll", "tests/support/records.ts"]
 }

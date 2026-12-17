@@ -1,0 +1,52 @@
+/* Layout only. Colours and type come with the timeline design (#7). */
+.step-scroller {
+  height: 100%;
+  overflow-y: auto;
+  contain: strict;
+}
+.step-sizer {
+  position: relative;
+  width: 100%;
+}
+.step-slot {
+  position: absolute;
+  inset: 0 0 auto;
+}
+.step {
+  border-bottom: 1px solid #8884;
+  padding: 8px 16px;
+}
+.step-head {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.step-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.step-text {
+  margin: 0;
+  line-height: 24px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.step-code {
+  margin: 4px 0 8px;
+  overflow-x: auto;
+  font-size: 13px;
+  line-height: 20px;
+}
+.step-code [data-line='add'] {
+  background: #2da44e26;
+}
+.step-code [data-line='del'] {
+  background: #cf222e26;
+}

@@ -20,6 +20,8 @@ export interface AgentMeta {
   description?: string;
   agentType?: string;
   depth: number;
+  /** No metadata file: written by an older version. */
+  missing?: boolean;
 }
 
 export interface Agent {
@@ -46,15 +48,16 @@ export async function mapLimit<T, R>(
   return out;
 }
 
-async function readMeta(file: string): Promise<AgentMeta> {
+export async function readMeta(file: string): Promise<AgentMeta> {
   let raw: unknown;
   try {
     raw = JSON.parse(await readFile(file, 'utf8'));
   } catch {
-    raw = {}; // Older versions have no metadata file.
+    raw = null; // Older versions have no metadata file.
   }
   const m = isRecord(raw) ? raw : {};
   const meta: AgentMeta = { depth: num(m.spawnDepth) ?? 1 };
+  if (raw === null) meta.missing = true;
   const toolUseId = str(m.toolUseId);
   const parentAgentId = str(m.parentAgentId);
   const description = str(m.description);
@@ -67,11 +70,36 @@ async function readMeta(file: string): Promise<AgentMeta> {
 }
 
 /** Insert a step by timestamp, after every step that started at or before it. */
-function insertByTime(steps: Step[], step: Step): void {
+export function insertByTime(steps: Step[], step: Step): void {
   const ts = step.ts;
   const at = ts === null ? -1 : steps.findIndex((s) => s.ts !== null && s.ts > ts);
   if (at === -1) steps.push(step);
   else steps.splice(at, 0, step);
+}
+
+/** A stand-in tool call for a subagent run that no logged call accounts for. */
+export function unmatchedStep(
+  id: string,
+  meta: AgentMeta,
+  ts: number | null,
+  steps: Step[],
+): ToolStep {
+  const label = meta.description ?? meta.agentType ?? 'Subagent';
+  const run: SubagentRun = { agentId: id, label, steps, link: 'unmatched' };
+  if (meta.agentType) run.agentType = meta.agentType;
+  return {
+    kind: 'tool',
+    id: `unmatched.${id}`,
+    ts,
+    toolId: meta.toolUseId ?? `subagent:${id}`,
+    name: 'Agent',
+    category: 'agent',
+    title: label,
+    input: { text: '' },
+    status: 'ok',
+    changes: [],
+    subagent: run,
+  };
 }
 
 export interface SubagentFile {
@@ -212,20 +240,7 @@ export async function attachClaudeSubagents(
     parentOf.set(a.id, parent?.id ?? null);
     const target = parent && reachesMain(a.id) ? parent.session.steps : session.steps;
     if (target === session.steps) parentOf.set(a.id, null);
-    const label = a.meta.description ?? a.meta.agentType ?? 'Subagent';
-    const step: ToolStep = {
-      kind: 'tool',
-      id: `unmatched.${a.id}`,
-      ts: a.session.meta.startedAt,
-      toolId: a.meta.toolUseId ?? `subagent:${a.id}`,
-      name: 'Agent',
-      category: 'agent',
-      title: label,
-      input: { text: '' },
-      status: 'ok',
-      changes: [],
-      subagent: makeRun(a, label, 'unmatched'),
-    };
+    const step = unmatchedStep(a.id, a.meta, a.session.meta.startedAt, a.session.steps);
     if (target !== session.steps && parent) step.agentId = parent.id;
     insertByTime(target, step);
   }

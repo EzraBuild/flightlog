@@ -158,6 +158,8 @@ export interface SubagentRun {
    * metadata named the tool call, or nothing did and it is placed by start time.
    */
   link: 'result' | 'meta' | 'unmatched';
+  /** Its steps have not been read yet; load them when the run is expanded. */
+  unloaded?: boolean;
 }
 
 export type SystemLevel = 'info' | 'warning' | 'error';
