@@ -220,6 +220,11 @@ export class SessionBuilder {
     if (!this.warnings.notes.includes(text)) this.warnings.notes.push(text);
   }
 
+  /** True once the session has a title and a start time: enough to list it. */
+  get listable(): boolean {
+    return this.meta.titleSource !== 'none' && this.meta.startedAt !== null;
+  }
+
   finish(): Session {
     if (this.meta.titleSource === 'none') {
       // Sessions with only slash commands (e.g. "/model opus") still get a name.

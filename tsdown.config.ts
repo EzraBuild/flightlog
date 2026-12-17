@@ -1,7 +1,7 @@
 import { defineConfig } from 'tsdown';
 
 export default defineConfig({
-  entry: { cli: 'src/cli/index.ts' },
+  entry: { cli: 'src/cli/index.ts', worker: 'src/node/worker.ts' },
   format: 'esm',
   platform: 'node',
   outDir: 'dist',

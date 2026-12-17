@@ -14,7 +14,7 @@ import { readLines } from './lines.js';
 
 const PARALLEL_READS = 8;
 
-interface AgentMeta {
+export interface AgentMeta {
   toolUseId?: string;
   parentAgentId?: string;
   description?: string;
@@ -22,7 +22,7 @@ interface AgentMeta {
   depth: number;
 }
 
-interface Agent {
+export interface Agent {
   id: string;
   meta: AgentMeta;
   session: Session;
@@ -74,58 +74,83 @@ function insertByTime(steps: Step[], step: Step): void {
   else steps.splice(at, 0, step);
 }
 
-export async function attachClaudeSubagents(
-  session: Session,
-  mainSeen: SeenRecords,
-): Promise<void> {
-  const dir = path.join(session.meta.file.replace(/\.jsonl$/, ''), 'subagents');
+export interface SubagentFile {
+  id: string;
+  file: string;
+}
+
+export const subagentDir = (sessionFile: string): string =>
+  path.join(sessionFile.replace(/\.jsonl$/, ''), 'subagents');
+
+/** Subagent transcripts of a Claude Code session, sorted by id. Empty when there are none. */
+export async function listSubagents(sessionFile: string): Promise<SubagentFile[]> {
+  const dir = subagentDir(sessionFile);
   let names: string[];
   try {
     names = await readdir(dir);
   } catch {
-    names = [];
+    return [];
   }
-  const ids = names
+  return names
     .map((n) => /^agent-(.+)\.jsonl$/.exec(n)?.[1])
     .filter((id): id is string => id !== undefined)
-    .sort();
+    .sort()
+    .map((id) => ({ id, file: path.join(dir, `agent-${id}.jsonl`) }));
+}
 
-  // Parse parents before children: a fork starts with a copy of its parent's records.
-  const listed = await mapLimit(ids, PARALLEL_READS, async (id) => ({
-    id,
-    meta: await readMeta(path.join(dir, `agent-${id}.meta.json`)),
+/**
+ * Parse every subagent transcript, parents before children (a fork starts with a
+ * copy of its parent's records, which is skipped). Each one is handed to `visit`
+ * and not kept, so callers decide what stays in memory.
+ */
+export async function readSubagents(
+  sessionFile: string,
+  mainSeen: SeenRecords,
+  visit: (agent: Agent) => void,
+): Promise<string[]> {
+  const errors: string[] = [];
+  const files = await listSubagents(sessionFile);
+  const listed = await mapLimit(files, PARALLEL_READS, async (f) => ({
+    ...f,
+    meta: await readMeta(f.file.replace(/\.jsonl$/, '.meta.json')),
   }));
   const seen: SeenRecords = {
     uuids: new Set(mainSeen.uuids),
     messageIds: new Set(mainSeen.messageIds),
     toolIds: new Set(mainSeen.toolIds),
   };
-  const agents = new Map<string, Agent>();
   for (const depth of [...new Set(listed.map((l) => l.meta.depth))].sort((a, b) => a - b)) {
     const level = listed.filter((l) => l.meta.depth === depth);
-    const parsed = await mapLimit(level, PARALLEL_READS, async ({ id, meta }) => {
-      const parser = new ClaudeParser({
-        file: path.join(dir, `agent-${id}.jsonl`),
-        agentId: id,
-        inherited: seen,
-      });
+    const owned = await mapLimit(level, PARALLEL_READS, async ({ id, file, meta }) => {
+      const parser = new ClaudeParser({ file, agentId: id, inherited: seen });
       try {
-        await readLines(path.join(dir, `agent-${id}.jsonl`), parser);
+        await readLines(file, parser);
       } catch (err) {
-        session.warnings.notes.push(
-          `Could not read subagent transcript ${id}: ${(err as Error).message}`,
-        );
+        errors.push(`Could not read subagent transcript ${id}: ${(err as Error).message}`);
       }
-      return { agent: { id, meta, session: parser.finish() }, seen: parser.seen };
+      visit({ id, meta, session: parser.finish() });
+      return parser.seen;
     });
     // Only now: transcripts of one level are read side by side and must not affect each other.
-    for (const p of parsed) {
-      agents.set(p.agent.id, p.agent);
-      for (const v of p.seen.uuids) seen.uuids.add(v);
-      for (const v of p.seen.messageIds) seen.messageIds.add(v);
-      for (const v of p.seen.toolIds) seen.toolIds.add(v);
+    for (const o of owned) {
+      for (const v of o.uuids) seen.uuids.add(v);
+      for (const v of o.messageIds) seen.messageIds.add(v);
+      for (const v of o.toolIds) seen.toolIds.add(v);
     }
   }
+  return errors;
+}
+
+export async function attachClaudeSubagents(
+  session: Session,
+  mainSeen: SeenRecords,
+): Promise<void> {
+  const found: Agent[] = [];
+  const errors = await readSubagents(session.meta.file, mainSeen, (a) => found.push(a));
+  session.warnings.notes.push(...errors);
+  // Files are read in parallel: sort so the result never depends on timing.
+  found.sort((a, b) => a.meta.depth - b.meta.depth || (a.id < b.id ? -1 : 1));
+  const agents = new Map(found.map((a) => [a.id, a]));
 
   // Index every tool step, with the transcript it belongs to (null = main session).
   const byToolId = new Map<string, { step: ToolStep; owner: string | null }>();
