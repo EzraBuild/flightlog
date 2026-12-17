@@ -1,8 +1,7 @@
-import { readFile } from 'node:fs/promises';
 import type { AgentKind, Session } from '../core/model.js';
 import { ClaudeParser } from '../core/parse/claude.js';
 import { CodexParser } from '../core/parse/codex.js';
-import { parseGemini } from '../core/parse/gemini.js';
+import { readGemini } from './gemini.js';
 import { readLines } from './lines.js';
 import { attachClaudeSubagents } from './subagents.js';
 
@@ -19,7 +18,7 @@ export async function loadSession(opts: LoadOptions): Promise<Session> {
   const { agent, file } = opts;
   const parserOpts = { file, ...(opts.idHint ? { fallbackSessionId: opts.idHint } : {}) };
   if (agent === 'gemini') {
-    return parseGemini(await readFile(file, 'utf8'), parserOpts);
+    return readGemini(file, opts.idHint);
   }
   if (agent === 'codex') {
     const parser = new CodexParser(parserOpts);

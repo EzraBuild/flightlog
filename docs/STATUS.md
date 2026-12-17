@@ -11,16 +11,22 @@ Last updated: 2026-12-17
 - Spike #4, scale: 500 sessions list in 0.9 s the first time and 0.1 to 0.3 s after that. A session with 5.3 GB of subagents opens in 0.2 s. 10,000 steps scroll at over 100 fps on the dev machine. See `docs/spikes/scale.md`.
 - Spike #5, redaction: secrets, emails and home folders are removed, with a list of findings for the preview. Checked against gitleaks' own rules on real sessions. See `docs/spikes/redaction.md`.
 - **All four risk spikes are done. None of them shows a reason to stop.**
+- Session list (#6): `flightreel` starts a local server, opens the browser and lists every session with date, active time, tokens, estimated cost, lines and files changed, commands and errors. Filter by project, agent and text; sort by any column; dark and light theme; loading, empty, error, damaged-log and server-stopped states. Screenshots in `docs/screenshots/` (made-up sessions; redo with `pnpm build && node e2e/screenshots.ts`).
+- Cost estimates: API list prices read on 2026-12-17, worked out per response. On the same token counts they equal Claude Code's own cost for all 58 records that can be compared (`tests/local/cost-real.test.ts`). A model without a known price shows "Unknown", never a guess.
+- Local server: answers only to its own address, refuses requests from other websites, and the page can load or contact nothing else.
 
 ## Not done
-- Everything else in the v1 milestone.
+- Everything else in the v1 milestone. Next: timeline (#7).
+- The session list was checked in the installed Chrome at 1440, 1024 and 390 px with a clean console, but through Playwright. Claude in Chrome could not open local addresses on 2026-12-17 (the tab shows an error page and never contacts the server).
 
 ## Risks
 - Crowded space (see `docs/COMPETITION.md`); Flightreel wins only on the combination and polish.
 - Scale: real Claude Code logs on the dev machine total 8.9 GB, most of it subagents. The first full read takes about a minute in the background. Exporting or searching the largest session (5.3 GB) has to read all of it, about 30 s, so the 3 s export budget will not hold there (#10).
 - Redaction can't find secrets without a known shape or name. The export needs a preview and a clear warning.
 - Claude Code deletes transcripts after `cleanupPeriodDays` (default 30 days).
-- Gemini CLI parser is tested on fixtures only (no real Gemini logs on the dev machine).
+- Gemini CLI parser is tested on fixtures only (no real Gemini logs on the dev machine). Its docs say Antigravity CLI replaced it in June 2026, so fewer people may use it.
+- Costs are estimates. They cover what the log holds: background requests that Claude Code does not log are missing. In unresumed sessions that was up to 14% of the recorded cost, and 31% and 57% in two others. Prices change, so `src/core/pricing.ts` needs a look before each release. Older OpenAI Codex models and Gemini 2.5 Pro and Flash are not on the current price pages and show "Unknown".
+- Anyone with an account on the same computer could open the local address while Flightreel runs.
 - File changes made by shell commands in Codex and Gemini are not visible until live mode (git snapshots) lands.
 
 ## Ezra must decide or do

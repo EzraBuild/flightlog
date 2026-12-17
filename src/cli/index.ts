@@ -77,11 +77,6 @@ async function start() {
 const { url } = await start();
 console.log(`Flightreel is running at ${url}`);
 console.log('Your logs stay on this computer. Press Ctrl+C to stop.');
-// Start looking for sessions right away; the page shows errors, if there are any.
-index.open().then(
-  () => index.refresh(),
-  () => {},
-);
 if (!args['no-open'] && !(await openBrowser(url))) {
   console.log('Could not open your browser. Open the address above yourself.');
 }

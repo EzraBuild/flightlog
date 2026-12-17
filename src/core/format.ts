@@ -4,13 +4,12 @@ const LOCALE = 'en-US';
 const whole = new Intl.NumberFormat(LOCALE);
 const compact = new Intl.NumberFormat(LOCALE, {
   notation: 'compact',
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 1,
+  maximumSignificantDigits: 3,
 });
 
 export const formatCount = (n: number): string => whole.format(n);
 
-/** 950, 12.3K, 4.1M */
+/** 950, 12.3K, 735K, 4.12M: never more than three digits. */
 export const formatCompact = (n: number): string => compact.format(n);
 
 export function formatUsd(usd: number): string {

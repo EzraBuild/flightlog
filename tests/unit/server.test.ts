@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { request, type IncomingHttpHeaders, type Server } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SessionList } from '../../src/core/api';
 import { SessionIndex } from '../../src/node/index-store';
 import { browserCommand } from '../../src/node/open-browser';
@@ -69,6 +69,20 @@ describe('GET /api/sessions', () => {
     expect(row).toMatchObject({ state: 'ready', agent: 'claude-code', branch: 'main' });
     expect(row!.totals).toMatchObject({ unpriced: 0, commandsFailed: 1 });
     expect(row!.totals!.costUsd).toBeGreaterThan(0);
+  });
+
+  it('does not make later requests wait for a slow search', async () => {
+    await list();
+    await index.refresh();
+    // Now pretend the next search takes forever.
+    let found = () => {};
+    index.open = () => new Promise((resolve) => (found = () => resolve([])));
+    vi.spyOn(performance, 'now').mockReturnValue(performance.now() + 60_000);
+    const reply = await get('/api/sessions');
+    expect(JSON.parse(reply.body).sessions).toHaveLength(2);
+    expect(reply.headers['x-flightreel-busy']).toBe('1');
+    found();
+    vi.restoreAllMocks();
   });
 
   it('answers "nothing new" without a body', async () => {

@@ -1,10 +1,10 @@
-import { open, readFile, stat } from 'node:fs/promises';
+import { open, stat } from 'node:fs/promises';
 import { totalTokens, type AgentKind, type Session, type SessionMeta } from '../core/model.js';
 import { ClaudeParser } from '../core/parse/claude.js';
 import { CodexParser } from '../core/parse/codex.js';
-import { parseGemini } from '../core/parse/gemini.js';
 import { computeStats, lineTotals, mergeSubagent, usageTotal, type Stats } from '../core/stats.js';
 import type { SessionFile } from './discover.js';
+import { readGemini } from './gemini.js';
 import { readLines } from './lines.js';
 import { listSubagents, mapLimit, readSubagents } from './subagents.js';
 
@@ -76,8 +76,7 @@ const newParser = (agent: AgentKind, file: string, idHint: string) => {
  */
 export async function scanSession(f: SessionFile): Promise<SessionSummary> {
   if (f.agent === 'gemini') {
-    const text = await readFile(f.file, 'utf8');
-    return summary(parseGemini(text, { file: f.file, fallbackSessionId: f.idHint }));
+    return summary(await readGemini(f.file, f.idHint));
   }
   const parser = newParser(f.agent, f.file, f.idHint);
   await readLines(f.file, parser);

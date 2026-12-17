@@ -68,6 +68,7 @@ export async function startServer(opts: ServerOptions): Promise<{ server: Server
     }
     try {
       const list = await live.list();
+      if (live.busy) res.setHeader('x-flightreel-busy', '1');
       // The viewer asks often. Answer "nothing new" without sending the list again.
       if (url.searchParams.get('revision') === String(list.revision)) res.writeHead(204).end();
       else sendJson(res, 200, list);
@@ -102,5 +103,7 @@ export async function startServer(opts: ServerOptions): Promise<{ server: Server
     });
   });
   port = (server.address() as AddressInfo).port;
+  // Start looking before the page asks. If it fails, the page asks again and shows why.
+  live.list().catch(() => {});
   return { server, url: `http://${HOST}:${port}` };
 }

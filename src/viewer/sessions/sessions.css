@@ -1,0 +1,502 @@
+.page {
+  flex: 1;
+}
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 720px);
+  gap: 32px;
+  align-items: end;
+  padding: 40px var(--gutter) 32px;
+}
+h1 {
+  font-size: 40px;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 44px;
+  text-wrap: balance;
+}
+h1 .dim {
+  display: block;
+}
+
+/* Totals of the sessions in view, with corner marks. */
+.totals {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.totals > div {
+  --h: no-repeat border-box linear-gradient(var(--line-strong), var(--line-strong));
+  padding: 14px 16px 13px;
+  /* The line itself is a background too: a border would cover the marks. */
+  border: 1px solid transparent;
+  background:
+    var(--h) left top / 7px 1px,
+    var(--h) left top / 1px 7px,
+    var(--h) right top / 7px 1px,
+    var(--h) right top / 1px 7px,
+    var(--h) left bottom / 7px 1px,
+    var(--h) left bottom / 1px 7px,
+    var(--h) right bottom / 7px 1px,
+    var(--h) right bottom / 1px 7px,
+    linear-gradient(var(--bg), var(--bg)) padding-box,
+    linear-gradient(var(--line), var(--line)) border-box;
+}
+.totals dd {
+  margin-top: 6px;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 26px;
+  white-space: nowrap;
+}
+.totals small {
+  margin-left: 6px;
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+}
+.projects {
+  border-right: 1px solid var(--line);
+}
+.projects-inner {
+  position: sticky;
+  top: 56px;
+  max-height: calc(100vh - 56px);
+  overflow-y: auto;
+  padding: 24px 0;
+}
+.projects h2 {
+  padding: 0 var(--gutter) 12px;
+}
+.project {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  padding: 7px var(--gutter);
+  color: var(--dim);
+}
+.project > span:first-child {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.project .num {
+  color: var(--faint);
+}
+.project:hover,
+.project[aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--text);
+}
+.project[aria-pressed='true']::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--accent);
+  content: '';
+}
+.project:focus-visible {
+  outline-offset: -2px;
+}
+
+.sessions-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  padding: 16px var(--gutter);
+}
+.sessions-head h2 {
+  margin-right: auto;
+}
+.field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  color: var(--dim);
+}
+.field:hover {
+  border-color: var(--line-strong);
+}
+.field:focus-within {
+  border-color: var(--accent);
+}
+.field input {
+  width: 220px;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--text);
+}
+.field input::placeholder {
+  color: var(--faint);
+}
+.field input::-webkit-search-cancel-button {
+  display: none;
+}
+kbd {
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  color: var(--faint);
+  font: 11px/16px var(--mono);
+}
+.choice {
+  display: flex;
+  border: 1px solid var(--line);
+}
+.choice button {
+  height: 32px;
+  padding: 0 12px;
+  color: var(--dim);
+}
+.choice button + button {
+  border-left: 1px solid var(--line);
+}
+.choice button:hover {
+  color: var(--text);
+}
+.choice button[aria-pressed='true'] {
+  background: var(--text);
+  color: var(--bg);
+}
+.select {
+  height: 34px;
+  max-width: 220px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.select:hover {
+  border-color: var(--line-strong);
+}
+.only-narrow,
+.only-cards {
+  display: none;
+}
+
+/* A thin line that fills while logs are being read. */
+.reading {
+  position: relative;
+  height: 1px;
+  background: var(--line);
+}
+.reading::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--done) * 100%);
+  background: var(--accent);
+  content: '';
+  transition: width 0.4s;
+}
+
+.sessions {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.sessions th {
+  width: 88px;
+  padding: 0 0 0 16px;
+  border-bottom: 1px solid var(--line);
+  font-weight: inherit;
+  text-align: right;
+}
+.sessions th:first-child {
+  width: auto;
+  padding-left: var(--gutter);
+  text-align: left;
+}
+.sessions th:last-child {
+  width: 94px;
+  padding-right: var(--gutter);
+}
+.sessions .w-date,
+.sessions .w-lines {
+  width: 122px;
+}
+.sessions .w-active {
+  width: 106px;
+}
+.sessions .w-cost {
+  width: 96px;
+}
+.sort {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 10px 0;
+  white-space: nowrap;
+}
+.sort:hover,
+[aria-sort] > .sort {
+  color: var(--text);
+}
+.sort .icon {
+  color: var(--accent);
+}
+.sessions td {
+  padding: 11px 0 11px 16px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  vertical-align: top;
+  white-space: nowrap;
+}
+.sessions td:first-child {
+  padding-left: var(--gutter);
+  text-align: left;
+}
+.sessions td:last-child {
+  padding-right: var(--gutter);
+}
+.sessions tbody tr:hover {
+  background: var(--raised);
+}
+.title,
+.sub {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.title {
+  font-weight: 500;
+}
+.sub {
+  color: var(--faint);
+  font-size: 13px;
+}
+.sub > span + span::before {
+  margin: 0 7px;
+  color: var(--line-strong);
+  content: '/';
+}
+.trouble {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--bad);
+  font-size: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.trouble .icon {
+  margin-top: 3px;
+}
+.stale {
+  color: var(--dim);
+}
+.second {
+  display: block;
+  color: var(--faint);
+  font-size: 12px;
+}
+.pending {
+  display: inline-block;
+  width: 36px;
+  height: 8px;
+  background: var(--line);
+  vertical-align: middle;
+}
+.after-list {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 20px var(--gutter);
+}
+.no-match {
+  padding: 56px var(--gutter);
+}
+.no-match p {
+  margin: 4px 0 20px;
+  color: var(--dim);
+}
+
+.sources {
+  padding: 24px var(--gutter) 40px;
+}
+.sources-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+  margin-top: 16px;
+}
+.source h3 {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.source > code {
+  display: block;
+  margin: 4px 0;
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.source p {
+  color: var(--faint);
+  font-size: 13px;
+}
+
+.message-page {
+  padding: 72px var(--gutter) 64px;
+}
+.message-page > p {
+  max-width: 60ch;
+  margin: 20px 0 0;
+  color: var(--dim);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.skeleton div {
+  display: flex;
+  gap: 32px;
+  align-items: center;
+  height: 63px;
+  padding: 0 var(--gutter);
+  border-top: 1px solid var(--line);
+}
+.skeleton i {
+  width: 72px;
+  height: 8px;
+  background: var(--line);
+}
+.skeleton i:first-child {
+  width: min(360px, 50%);
+  margin-right: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton i,
+  .pending {
+    animation: breathe 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes breathe {
+    to {
+      opacity: 0.4;
+    }
+  }
+}
+
+/* No room for the project column: choose the project from a menu. */
+@media (width < 1240px) {
+  .intro {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .projects {
+    display: none;
+  }
+  .only-narrow {
+    display: block;
+  }
+}
+
+/* Rows become cards. The markup keeps its table roles. */
+@media (width < 900px) {
+  .intro {
+    padding-block: 28px 24px;
+  }
+  h1 {
+    font-size: 30px;
+    line-height: 34px;
+  }
+  .totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .sources-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .only-cards {
+    display: block;
+  }
+  .sessions-head h2 {
+    width: 100%;
+  }
+  .field {
+    width: 100%;
+    height: 40px;
+  }
+  .field input {
+    flex: 1;
+    /* Smaller text makes iOS zoom in when the field gets focus. */
+    font-size: 16px;
+  }
+  .field kbd {
+    display: none;
+  }
+  .choice {
+    width: 100%;
+  }
+  .choice button {
+    flex: auto;
+    height: 38px;
+    padding: 0 6px;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .sessions-head .select {
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    height: 40px;
+  }
+  .sessions,
+  .sessions tbody {
+    display: block;
+  }
+  .sessions thead {
+    display: none;
+  }
+  .sessions tbody tr {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px 8px;
+    padding: 16px var(--gutter);
+    border-bottom: 1px solid var(--line);
+  }
+  .sessions td,
+  .sessions td:first-child,
+  .sessions td:last-child {
+    padding: 0;
+    border: 0;
+    text-align: left;
+  }
+  .sessions td:first-child {
+    grid-column: 1 / -1;
+  }
+  .sessions td[data-label='Lines changed'] {
+    grid-column: span 2;
+  }
+  .sessions td:not(:first-child)::before {
+    display: block;
+    color: var(--faint);
+    font: 450 10px/16px var(--mono);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    content: attr(data-label);
+  }
+  .title {
+    display: -webkit-box;
+    white-space: normal;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}

@@ -144,6 +144,7 @@ export function parseGemini(text: string, opts: ParserOptions): Session {
   b.setSessionId(str(meta.sessionId));
   b.seeTime(parseTimestamp(meta.startTime));
   b.seeTime(parseTimestamp(meta.lastUpdated));
+  b.seeCwd(opts.cwd);
   if (Array.isArray(meta.directories)) for (const d of meta.directories) b.seeCwd(str(d));
   const summary = str(meta.summary);
   if (summary) b.setTitle(summary, 'agent');

@@ -73,19 +73,47 @@ export const sessionList = (index: SessionIndex): SessionList => ({
 
 /** Looking for new sessions more often than this is not useful. */
 const LOOK_EVERY_MS = 10_000;
+/** How long an answer may wait for a look that is under way. */
+const PATIENCE_MS = 250;
+
+const delay = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Keeps the index up to date while someone is looking at it. */
 export class LiveIndex {
   private lookedAt = -Infinity;
+  private looking: Promise<void> | null = null;
+  private listed = false;
 
   constructor(readonly index: SessionIndex) {}
 
-  /** The current list. Looks for changes first, at most every few seconds. */
+  /** Something is being looked for or read: ask again soon. */
+  get busy(): boolean {
+    return this.looking !== null || this.index.reading !== null;
+  }
+
+  private look(): Promise<void> {
+    this.looking ??= this.index
+      .open()
+      .then(() => {
+        this.listed = true;
+        void this.index.refresh();
+      })
+      .finally(() => {
+        this.looking = null;
+        this.lookedAt = performance.now();
+      });
+    return this.looking;
+  }
+
+  /**
+   * The current list. Only the very first one waits until sessions are found;
+   * later ones never wait long, because new sessions can follow a moment later.
+   */
   async list(): Promise<SessionList> {
     if (performance.now() - this.lookedAt > LOOK_EVERY_MS) {
-      await this.index.open();
-      this.lookedAt = performance.now();
-      void this.index.refresh();
+      const look = this.look();
+      if (this.listed) await Promise.race([look, delay(PATIENCE_MS)]);
+      else await look;
     }
     return sessionList(this.index);
   }
