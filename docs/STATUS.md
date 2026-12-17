@@ -9,6 +9,8 @@ Last updated: 2026-12-17
 - Spike #2, formats: Claude Code, Codex and Gemini CLI parsers. All 103 real local sessions parse with zero crashes, and tool calls, line counts, output tokens and subagents match an independent recount of the raw logs exactly (#17, #19). See `docs/spikes/formats.md`.
 - Spike #3, diffs: diffs from Edit/Write/MultiEdit, Claude Code command diffs, Codex apply_patch and Gemini edits. See `docs/spikes/diffs.md`.
 - Spike #4, scale: 500 sessions list in 0.9 s the first time and 0.1 to 0.3 s after that. A session with 5.3 GB of subagents opens in 0.2 s. 10,000 steps scroll at over 100 fps on the dev machine. See `docs/spikes/scale.md`.
+- Spike #5, redaction: secrets, emails and home folders are removed, with a list of findings for the preview. Checked against gitleaks' own rules on real sessions. See `docs/spikes/redaction.md`.
+- **All four risk spikes are done. None of them shows a reason to stop.**
 
 ## Not done
 - Everything else in the v1 milestone.
@@ -16,6 +18,7 @@ Last updated: 2026-12-17
 ## Risks
 - Crowded space (see `docs/COMPETITION.md`); Flightlog wins only on the combination and polish.
 - Scale: real Claude Code logs on the dev machine total 8.9 GB, most of it subagents. The first full read takes about a minute in the background. Exporting or searching the largest session (5.3 GB) has to read all of it, about 30 s, so the 3 s export budget will not hold there (#10).
+- Redaction can't find secrets without a known shape or name. The export needs a preview and a clear warning.
 - Claude Code deletes transcripts after `cleanupPeriodDays` (default 30 days).
 - Gemini CLI parser is tested on fixtures only (no real Gemini logs on the dev machine).
 - File changes made by shell commands in Codex and Gemini are not visible until live mode (git snapshots) lands.
