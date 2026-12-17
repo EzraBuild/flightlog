@@ -22,12 +22,18 @@ function reuseRows(old: SessionRow[], next: SessionRow[]): SessionRow[] {
   });
 }
 
+/** The last list, so coming back from a session shows it at once. */
+let last: ListState = { list: null, problem: null };
+
 /**
  * The session list, kept up to date: often while totals are being read, now and
  * then after that, and not at all while the tab is hidden.
  */
 export function useSessionList(): ListState {
-  const [state, setState] = useState<ListState>({ list: null, problem: null });
+  const [state, setState] = useState(last);
+  useEffect(() => {
+    last = state;
+  }, [state]);
 
   useEffect(() => {
     let stopped = false;

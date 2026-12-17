@@ -44,14 +44,18 @@ Only the main log is read when a session opens. Each subagent is listed with its
 
 ## Scrolling 10,000 steps
 
-Budget: 60 fps. Measured in Chrome with the real parser, the real list component and generated steps (diffs, command output, text).
+Budget: 60 fps. Measured in Chrome on the real session page (#7) with the real parser and generated steps: diffs with syntax colours, command output, text.
 
 | | Average fps | 95% of frames under | Slowest frame |
 |---|---|---|---|
-| Reading speed (40 px per frame) | 142 | 7 ms | 14 ms |
-| Fast (400 px per frame) | 109 | 14 ms | 21 ms |
-| Dragging the scrollbar (6,000 px per frame) | 101 | 14 ms | 21 ms |
+| Reading speed (40 px per frame) | 141 | 7 ms | 21 ms |
+| Fast (400 px per frame) | 143 | 7 ms | 21 ms |
+| Dragging the scrollbar (6,000 px per frame) | 140 | 7 ms | 28 ms |
 
-At most 19 rows exist in the page at once. The screen runs above 60 Hz, so anything under 16.7 ms is within budget. This is a fast desktop with a plain prototype: syntax highlighting (#7) will add work per row, and the same test will catch it if it costs too much.
+At most 19 rows exist in the page at once. What made the difference:
+
+- Estimated row heights are kept, and the list only measures again what changed. Before, every scroll went over all 10,000 rows (fast scrolling ran at 50 fps).
+- Rows that appear while scrolling too fast to read stay an outline until it slows down (dragging ran at 40 fps).
+- Syntax colours are worked out when the browser is idle, newest rows first, and dropped for rows that are gone again.
 
 Run it: `pnpm perf:scroll` (`PW_CHANNEL=chrome` uses the installed Chrome). CI runs it with a looser limit, because shared machines are noisy.

@@ -1,52 +1,497 @@
-/* Layout only. Colours and type come with the timeline design (#7). */
-.step-scroller {
-  height: 100%;
-  overflow-y: auto;
-  contain: strict;
+/* Colours for code: greys first, then a warm and a cool tint. */
+:root {
+  --code-foreground: light-dark(#262626, #d9d9d9);
+  --code-token-keyword: light-dark(#a04000, #ffb07c);
+  --code-token-string: light-dark(#2f6285, #9fc6de);
+  --code-token-string-expression: light-dark(#2f6285, #9fc6de);
+  --code-token-constant: light-dark(#6346a8, #c5b4f2);
+  --code-token-comment: light-dark(#6b6b6b, #868686);
+  --code-token-function: light-dark(#000, #fff);
+  --code-token-parameter: var(--code-foreground);
+  --code-token-punctuation: light-dark(#5c5c5c, #a3a3a3);
+  --code-token-link: var(--code-token-string);
+  --indent: 28px;
+  --time-width: 92px;
 }
-.step-sizer {
+
+.steps {
   position: relative;
-  width: 100%;
+  /* Rows are placed one by one; nothing in them affects the rest of the page. */
+  contain: layout style;
 }
 .step-slot {
   position: absolute;
   inset: 0 0 auto;
 }
-.step {
-  border-bottom: 1px solid #8884;
-  padding: 8px 16px;
+/* A row that went by too fast to be drawn. */
+.outline {
+  position: relative;
+  height: 100%;
+  margin-left: var(--time-width);
+  border-left: 1px solid var(--line);
 }
+.outline::before {
+  position: absolute;
+  top: 14px;
+  left: 24px;
+  width: 220px;
+  height: 8px;
+  background: var(--line);
+  content: '';
+}
+
+/* Time on the left, a line with a mark for every step, and the step itself. */
+.step {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--time-width) minmax(0, 1fr);
+}
+.step:focus-visible {
+  z-index: 1;
+  outline-offset: -2px;
+}
+.time {
+  padding: 9px 16px 0 0;
+  color: var(--faint);
+  font-size: 12px;
+  text-align: right;
+  text-decoration: none;
+}
+a.time:hover {
+  color: var(--text);
+}
+.step-main {
+  position: relative;
+  min-width: 0;
+  padding: 0 var(--gutter) 1px 24px;
+  border-left: 1px solid var(--line);
+}
+.step-main::before {
+  position: absolute;
+  top: 18px;
+  left: -5px;
+  width: 9px;
+  height: 1px;
+  background: var(--line-strong);
+  content: '';
+}
+.step[data-kind='edit'] > .step-main::before,
+.step[data-kind='write'] > .step-main::before,
+.step[data-kind='prompt']:not([data-depth]) > .step-main::before,
+.step[data-failed] > .step-main::before {
+  top: 15px;
+  left: -4px;
+  width: 7px;
+  height: 7px;
+  background: var(--text);
+}
+.step[data-kind='prompt']:not([data-depth]) > .step-main::before {
+  top: 28px;
+  background: var(--accent);
+}
+.step[data-failed] > .step-main::before {
+  background: var(--bad);
+}
+.step[data-current]::after {
+  position: absolute;
+  inset: 0 auto 0 var(--time-width);
+  width: 2px;
+  background: var(--accent);
+  content: '';
+}
+
 .step-head {
   display: flex;
   gap: 12px;
+  align-items: baseline;
   width: 100%;
-  padding: 4px 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
+  min-height: 36px;
+  padding: 8px 0;
+}
+button.step-head:hover .step-title,
+button.step-head:hover .expand {
+  color: var(--text);
+}
+.kind {
+  flex: none;
+  width: 92px;
+  color: var(--dim);
 }
 .step-title {
+  flex: 0 1 auto;
+  min-width: 0;
   overflow: hidden;
+  color: var(--dim);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.step-text {
-  margin: 0;
-  line-height: 24px;
+.step:is(
+    [data-kind='bash'],
+    [data-kind='edit'],
+    [data-kind='write'],
+    [data-kind='read'],
+    [data-kind='search']
+  )
+  .step-title {
+  font-family: var(--mono);
+  font-size: 13px;
+}
+.step:is([data-kind='bash'], [data-kind='edit'], [data-kind='write'], [data-kind='agent'])
+  .step-title {
+  color: var(--text);
+}
+.badge {
+  flex: none;
+  color: var(--dim);
+}
+.badge.bad,
+.step[data-failed] .kind {
+  color: var(--bad);
+}
+.facts {
+  display: flex;
+  flex: none;
+  gap: 16px;
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 12px;
+}
+.cost .usd {
+  display: inline-block;
+  min-width: 58px;
+  color: var(--dim);
+  text-align: right;
+}
+.expand {
+  flex: none;
+  align-self: center;
+  width: 12px;
+  height: 12px;
+  color: var(--faint);
+}
+.expand .icon {
+  display: block;
+}
+
+/* Prompts start a new part of the session. */
+.step[data-kind='prompt']:not([data-depth]) {
+  border-top: 1px solid var(--line);
+}
+.step[data-kind='prompt']:not([data-depth]) > .time {
+  padding-top: 21px;
+}
+.step[data-kind='prompt']:not([data-depth]) .step-head {
+  padding-top: 20px;
+}
+.step[data-kind='prompt']:not([data-depth]) .kind {
+  color: var(--accent);
+}
+/* Steps of a subagent sit to the right. The line of the session goes on beside them. */
+.step[data-depth] {
+  margin-left: calc(var(--depth) * var(--indent));
+}
+.step[data-depth]::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--time-width) - var(--depth) * var(--indent));
+  width: 1px;
+  background: var(--line);
+  content: '';
+}
+.step[data-depth] > .time {
+  visibility: hidden;
+}
+.step[data-depth]:hover > .time,
+.step[data-depth] > .time:focus-visible {
+  visibility: visible;
+}
+.prompt-text {
+  max-width: 860px;
+  padding-bottom: 4px;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  line-height: 25px;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.step-code {
-  margin: 4px 0 8px;
+.step[data-depth] .prompt-text {
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 22px;
+}
+
+.part {
+  margin-bottom: 14px;
+}
+.part-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding-bottom: 6px;
+}
+.part-label {
+  padding-bottom: 6px;
+}
+.path {
+  font: 13px/20px var(--mono);
+  overflow-wrap: anywhere;
+}
+.facts .counts,
+.part-head .counts {
+  font-size: 12px;
+}
+.cut {
+  padding: 6px 0;
+  color: var(--faint);
+  font-size: 13px;
+}
+.more {
+  display: block;
+  padding: 7px 0 2px;
+  color: var(--dim);
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.more:hover {
+  color: var(--text);
+}
+.more + .code {
+  margin-top: 8px;
+}
+
+.code {
   overflow-x: auto;
+  border: 1px solid var(--line);
+  background: light-dark(#fafafa, #0a0a0a);
+  color: var(--code-foreground);
+}
+.code pre {
+  width: max-content;
+  min-width: 100%;
+  margin: 0;
+  padding: 8px 0;
+  font: 400 12.5px/20px var(--mono);
+  tab-size: 4;
+}
+.code .line {
+  display: block;
+  min-height: 20px;
+  padding: 0 14px;
+}
+.step[data-failed] .code:not(.diff) {
+  border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
+}
+.diff .line {
+  display: flex;
+  padding: 0 14px 0 0;
+}
+.diff .line[data-kind='add'] {
+  background: color-mix(in srgb, var(--good) 13%, transparent);
+}
+.diff .line[data-kind='del'] {
+  background: color-mix(in srgb, var(--bad) 13%, transparent);
+}
+.diff .line[data-kind='hunk'] {
+  height: 9px;
+  min-height: 9px;
+  margin: 4px 0;
+  border-block: 1px solid var(--line);
+  background: repeating-linear-gradient(135deg, var(--line) 0 1px, transparent 1px 5px);
+}
+.diff .line[data-kind='hunk'] > * {
+  display: none;
+}
+/* Numbers and signs are drawn, not text: copying a diff gives only the code. */
+.no {
+  flex: none;
+  width: 44px;
+  padding-right: 8px;
+  color: var(--faint);
+  text-align: right;
+}
+.no::before {
+  content: attr(data-no);
+}
+.sign {
+  flex: none;
+  width: 24px;
+  padding-left: 8px;
+}
+.sign::before {
+  content: attr(data-sign);
+}
+.line[data-kind='add'] .sign {
+  color: var(--good);
+}
+.line[data-kind='del'] .sign {
+  color: var(--bad);
+}
+
+.prose {
+  max-width: 820px;
+  padding-bottom: 4px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+.prose p {
+  margin-bottom: 10px;
+  white-space: pre-line;
+}
+.prose > :last-child {
+  margin-bottom: 0;
+}
+.prose strong {
+  font-weight: 600;
+}
+.prose a {
+  color: inherit;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.prose a:hover {
+  text-decoration-color: currentColor;
+}
+.prose :not(pre) > code {
+  padding: 1px 5px;
+  background: var(--raised);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.prose .code {
+  margin: 4px 0 14px;
+}
+.prose .md-heading {
+  margin: 6px 0 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.prose .md-heading[data-level='1'] {
+  font-size: 18px;
+}
+.prose .md-item {
+  position: relative;
+  margin: 0 0 4px calc(22px + var(--depth) * 22px);
+}
+.prose .md-item + :not(.md-item) {
+  margin-top: 10px;
+}
+.prose .md-item::before {
+  position: absolute;
+  left: -22px;
+  color: var(--faint);
+  content: attr(data-marker);
+}
+.prose blockquote {
+  margin: 0 0 10px;
+  padding-left: 14px;
+  border-left: 1px solid var(--line-strong);
+  color: var(--dim);
+  white-space: pre-line;
+}
+.prose hr {
+  margin: 14px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.md-table {
+  margin-bottom: 12px;
+  overflow-x: auto;
+}
+.md-table table {
+  border-collapse: collapse;
+}
+.md-table :is(th, td) {
+  padding: 6px 14px;
+  border: 1px solid var(--line);
   font-size: 13px;
   line-height: 20px;
+  text-align: left;
+  vertical-align: top;
 }
-.step-code [data-line='add'] {
-  background: #2da44e26;
+.md-table th {
+  background: var(--raised);
+  font-weight: 550;
 }
-.step-code [data-line='del'] {
-  background: #cf222e26;
+.step[data-kind='thinking'] .prose {
+  color: var(--dim);
+}
+
+.subagent {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  align-items: center;
+  font-size: 13px;
+}
+.run {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 12px 5px 10px;
+  border: 1px solid var(--line-strong);
+}
+.run:hover {
+  border-color: var(--text);
+}
+
+.pause {
+  display: flex;
+  align-items: center;
+  height: 41px;
+  margin-left: var(--time-width);
+  padding-left: 24px;
+  border-left: 1px dashed var(--line-strong);
+}
+
+mark {
+  background: var(--accent);
+  color: light-dark(#fff, #050505);
+}
+
+@media (width < 900px) {
+  :root {
+    --time-width: 16px;
+    --indent: 12px;
+  }
+  .step > .time {
+    display: none;
+  }
+  .step-main {
+    grid-column: 2;
+    padding-left: 16px;
+  }
+  .step-head {
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+  .kind {
+    width: auto;
+  }
+  .facts {
+    gap: 10px;
+  }
+  .facts .cost {
+    display: none;
+  }
+  .step-title {
+    flex-basis: 100%;
+    order: 1;
+  }
+  .step-title:empty {
+    display: none;
+  }
+  .pause {
+    padding-left: 16px;
+  }
+  .no {
+    width: 36px;
+  }
+  .no.old {
+    display: none;
+  }
 }

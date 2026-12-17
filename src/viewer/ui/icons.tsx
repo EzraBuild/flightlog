@@ -47,6 +47,16 @@ export const CloseIcon = () => (
     <path d="m4 4 8 8M12 4l-8 8" />
   </Icon>
 );
+export const ExpandIcon = ({ open }: { open: boolean }) => (
+  <Icon size={12}>
+    <path d={open ? 'M2.5 8h11' : 'M2.5 8h11M8 2.5v11'} />
+  </Icon>
+);
+export const BackIcon = () => (
+  <Icon size={14}>
+    <path d="M13.5 8h-11M6.5 4l-4 4 4 4" />
+  </Icon>
+);
 export const SortIcon = ({ desc }: { desc: boolean }) => (
   <Icon size={10}>
     <path strokeWidth="2" d={desc ? 'm3 5.5 5 5 5-5' : 'm3 10.5 5-5 5 5'} />

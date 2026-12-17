@@ -1,21 +1,47 @@
+import { useLayoutEffect, useRef } from 'react';
+import { useRoute } from './route';
+import { SessionPage } from './session/SessionPage';
 import { SessionsPage } from './sessions/SessionsPage';
 import { Logo } from './ui/icons';
 import { ThemeToggle } from './ui/ThemeToggle';
 
+/** Where the list was scrolled to, so "All sessions" goes back to the same place. */
+let listScroll = 0;
+
 export function App() {
+  const route = useRoute();
+  const key = route.page === 'session' ? route.key : null;
+  const before = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    if (before.current === key) return;
+    window.scrollTo(0, key === null ? listScroll : 0);
+    before.current = key;
+  }, [key]);
+  useLayoutEffect(() => {
+    if (key !== null) return;
+    const remember = () => (listScroll = window.scrollY);
+    window.addEventListener('scroll', remember, { passive: true });
+    return () => window.removeEventListener('scroll', remember);
+  }, [key]);
+
   return (
     <div className="frame">
       <header className="topbar">
-        <span className="brand">
+        <a className="brand" href="#/">
           <Logo />
           Flightreel
-        </span>
+        </a>
         <span className="label topbar-note">
           Local only<span className="wide">: nothing leaves this computer</span>
         </span>
         <ThemeToggle />
       </header>
-      <SessionsPage />
+      {route.page === 'session' ? (
+        <SessionPage key={route.key} id={route.key} step={route.step} />
+      ) : (
+        <SessionsPage />
+      )}
     </div>
   );
 }

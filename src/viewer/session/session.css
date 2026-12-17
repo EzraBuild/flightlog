@@ -1,0 +1,126 @@
+.session-head {
+  padding: 28px var(--gutter) 28px;
+}
+.session-head h1 {
+  max-width: 24em;
+  font-size: 32px;
+  line-height: 38px;
+  overflow-wrap: anywhere;
+}
+.session-head h1:focus {
+  outline: 0;
+}
+.back {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 20px;
+  text-decoration: none;
+}
+.back:hover {
+  color: var(--text);
+}
+.facts-line {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 12px;
+  color: var(--dim);
+}
+.facts-line > span {
+  overflow-wrap: anywhere;
+}
+.facts-line > span + span::before {
+  margin: 0 9px;
+  color: var(--line-strong);
+  content: '/';
+}
+.what-next {
+  max-width: 60ch;
+  margin: 16px 0 20px;
+  color: var(--dim);
+}
+.session-notes {
+  border-top: 1px solid var(--line);
+}
+.session-notes .notice {
+  border-bottom: 0;
+}
+.note {
+  padding: 10px var(--gutter);
+  color: var(--dim);
+  font-size: 13px;
+}
+
+.tools {
+  position: sticky;
+  z-index: 2;
+  top: 55px; /* Its line covers the line of the top bar. */
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  height: 57px;
+  padding: 0 var(--gutter);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.tools .choice .num {
+  margin-left: 4px;
+  font-size: 12px;
+  opacity: 0.65;
+}
+.filtered {
+  display: flex;
+  gap: 16px;
+  justify-content: space-between;
+  padding: 10px var(--gutter);
+  border-bottom: 1px solid var(--line);
+  background: var(--raised);
+  font-size: 13px;
+}
+.link {
+  flex: none;
+  color: var(--dim);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.link:hover {
+  color: var(--text);
+}
+.session .steps {
+  margin-bottom: 64px;
+}
+.session .skeleton i:first-child {
+  width: 64px;
+  margin-right: 0;
+}
+.session .skeleton i:last-child {
+  width: min(420px, 60%);
+}
+
+@media (width < 900px) {
+  .session-head {
+    padding-block: 20px;
+  }
+  .session-head h1 {
+    font-size: 24px;
+    line-height: 30px;
+  }
+  .tools {
+    flex-direction: column;
+    align-items: stretch;
+    height: auto;
+    gap: 8px;
+    padding-block: 8px;
+  }
+  .tools .choice {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tools .choice button {
+    flex: 1 0 auto;
+    height: 34px;
+    padding: 0 5px;
+    font-size: 12.5px;
+  }
+}

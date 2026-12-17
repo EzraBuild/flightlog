@@ -9,6 +9,7 @@ import {
   formatUsd,
 } from '../../core/format';
 import { AGENT_LABEL } from '../../core/model';
+import { sessionHref } from '../route';
 import { AlertIcon, SortIcon } from '../ui/icons';
 import { SORTS, projectId, type SortKey, type View } from './view';
 
@@ -91,9 +92,9 @@ const Row = memo(function Row({ row, project }: { row: SessionRow; project: stri
   return (
     <tr role="row">
       <td role="cell">
-        <span className="title" title={row.title}>
+        <a className="title" href={sessionHref(row.key)} title={row.title}>
           {row.title || 'Untitled session'}
-        </span>
+        </a>
         <span className="sub">
           <span>{project}</span>
           {row.branch && <span>{row.branch}</span>}

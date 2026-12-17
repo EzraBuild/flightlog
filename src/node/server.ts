@@ -2,6 +2,8 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net';
 import { LiveIndex } from './api.js';
 import type { SessionIndex } from './index-store.js';
+import { NotFound } from './open.js';
+import { OpenSessions } from './sessions.js';
 import { serveStatic } from './static.js';
 
 export interface ServerOptions {
@@ -59,21 +61,35 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
 
 export async function startServer(opts: ServerOptions): Promise<{ server: Server; url: string }> {
   const live = new LiveIndex(opts.index);
+  const open = new OpenSessions();
   let port = opts.port;
 
+  const list = async (url: URL, res: ServerResponse): Promise<void> => {
+    const sessions = await live.list();
+    if (live.busy) res.setHeader('x-flightreel-busy', '1');
+    // The viewer asks often. Answer "nothing new" without sending the list again.
+    if (url.searchParams.get('revision') === String(sessions.revision)) res.writeHead(204).end();
+    else sendJson(res, 200, sessions);
+  };
+
+  /** /api/sessions, /api/sessions/<key>, /api/sessions/<key>/agents/<id> */
+  const route = async (url: URL, res: ServerResponse): Promise<void> => {
+    const [, , resource, key, agents, agentId, ...rest] = url.pathname.split('/');
+    if (resource !== 'sessions' || rest.length) throw new NotFound('Not found');
+    if (key === undefined) return list(url, res);
+    const entry = await live.find(key);
+    if (!entry) throw new NotFound('This session is no longer on this computer.');
+    if (agents === undefined) return sendJson(res, 200, await open.detail(key, entry));
+    if (agents !== 'agents' || !agentId) throw new NotFound('Not found');
+    sendJson(res, 200, await open.subagent(entry, decodeURIComponent(agentId)));
+  };
+
   const api = async (url: URL, res: ServerResponse): Promise<void> => {
-    if (url.pathname !== '/api/sessions') {
-      sendJson(res, 404, { error: 'Not found' });
-      return;
-    }
     try {
-      const list = await live.list();
-      if (live.busy) res.setHeader('x-flightreel-busy', '1');
-      // The viewer asks often. Answer "nothing new" without sending the list again.
-      if (url.searchParams.get('revision') === String(list.revision)) res.writeHead(204).end();
-      else sendJson(res, 200, list);
+      await route(url, res);
     } catch (err) {
-      sendJson(res, 500, { error: (err as Error).message });
+      const status = err instanceof NotFound ? 404 : 500;
+      sendJson(res, status, { error: (err as Error).message });
     }
   };
 

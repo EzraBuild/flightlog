@@ -105,6 +105,16 @@ export class LiveIndex {
     return this.looking;
   }
 
+  /** One session by its key. Looks for new sessions when it is not known yet. */
+  async find(key: string): Promise<IndexEntry | undefined> {
+    const known = () =>
+      [...this.index.entries.values()].find((e) => sessionKey(e.file.file) === key);
+    const entry = known();
+    if (entry) return entry;
+    await this.look();
+    return known();
+  }
+
   /**
    * The current list. Only the very first one waits until sessions are found;
    * later ones never wait long, because new sessions can follow a moment later.
