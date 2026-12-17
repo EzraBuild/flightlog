@@ -1,12 +1,12 @@
 {
-  "name": "flightlog",
+  "name": "flightreel",
   "version": "0.0.0",
   "private": true,
   "description": "See exactly what your AI coding agent did: replayable, shareable timelines of agent sessions.",
   "type": "module",
   "license": "UNLICENSED",
   "bin": {
-    "flightlog": "./dist/cli.mjs"
+    "flightreel": "./dist/cli.mjs"
   },
   "files": [
     "dist"

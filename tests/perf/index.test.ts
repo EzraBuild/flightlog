@@ -1,6 +1,6 @@
 /**
  * Performance budget: the list opens in under 2 seconds with 500 sessions.
- * FLIGHTLOG_REPORT=<file> writes the timings. FLIGHTLOG_LOCAL=1 also times real sessions.
+ * FLIGHTREEL_REPORT=<file> writes the timings. FLIGHTREEL_LOCAL=1 also times real sessions.
  */
 import { appendFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
@@ -11,13 +11,13 @@ import { SessionIndex } from '../../src/node/index-store';
 import { writeSessions } from '../support/synthetic';
 
 const BUDGET_MS = 2_000;
-const tmp = mkdtempSync(path.join(os.tmpdir(), 'flightlog-perf-'));
+const tmp = mkdtempSync(path.join(os.tmpdir(), 'flightreel-perf-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 const built = path.join(import.meta.dirname, '../../dist/worker.mjs');
 const workers = existsSync(built) ? { workerFile: built } : {};
 
 const report = (o: object) => {
-  const out = process.env.FLIGHTLOG_REPORT;
+  const out = process.env.FLIGHTREEL_REPORT;
   if (out) appendFileSync(out, JSON.stringify(o) + '\n');
 };
 
@@ -51,7 +51,7 @@ describe('session list budget', () => {
     expect(r.cachedOpen).toBeLessThan(BUDGET_MS);
   });
 
-  it.skipIf(process.env.FLIGHTLOG_LOCAL !== '1')(
+  it.skipIf(process.env.FLIGHTREEL_LOCAL !== '1')(
     'times the real sessions on this machine',
     { timeout: 900_000 },
     async () => {

@@ -1,4 +1,4 @@
-# Flightlog
+# Flightreel
 
 See exactly what your AI coding agent did: replayable, shareable timelines of agent sessions.
 

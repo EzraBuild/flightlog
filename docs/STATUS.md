@@ -16,7 +16,7 @@ Last updated: 2026-12-17
 - Everything else in the v1 milestone.
 
 ## Risks
-- Crowded space (see `docs/COMPETITION.md`); Flightlog wins only on the combination and polish.
+- Crowded space (see `docs/COMPETITION.md`); Flightreel wins only on the combination and polish.
 - Scale: real Claude Code logs on the dev machine total 8.9 GB, most of it subagents. The first full read takes about a minute in the background. Exporting or searching the largest session (5.3 GB) has to read all of it, about 30 s, so the 3 s export budget will not hold there (#10).
 - Redaction can't find secrets without a known shape or name. The export needs a preview and a clear warning.
 - Claude Code deletes transcripts after `cleanupPeriodDays` (default 30 days).
@@ -24,4 +24,6 @@ Last updated: 2026-12-17
 - File changes made by shell commands in Codex and Gemini are not visible until live mode (git snapshots) lands.
 
 ## Ezra must decide or do
-- **npm name:** `flightlog` is taken on npm (hamr0/flightlog). Pick the published name before launch, for example `@ezrabuild/flightlog`. The package stays `private` until then.
+- **Name:** the product is now called Flightreel (#25). `flightreel` is free on npm but not reserved, so someone else could take it until the first publish. The package stays `private` until Ezra says to publish.
+- **Optional:** buy flightreel.dev ($11.18 a year on 2026-12-17). Not bought.
+- **Trademark check** for "Flightreel" has not been done.

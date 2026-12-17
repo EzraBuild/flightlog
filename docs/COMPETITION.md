@@ -4,15 +4,15 @@ Checked 2026-12-13 from READMEs, docs, npm and the GitHub API. None of these too
 
 ## Verdict
 
-No single product does all of Flightlog v1. The space is crowded, though, and the gap is a combination of features, not one missing feature.
+No single product does all of Flightreel v1. The space is crowded, though, and the gap is a combination of features, not one missing feature.
 
 - **agentvcr** (`npx agentvcr-cli`, 3 stars, created 2026-10) is closest to the pitch: replay (1x to 8x), real diffs, one offline HTML file, broad masking (keys, emails, home path, `.env` values), Claude Code + Codex + 7 more agents, secret-gist sharing and a GitHub Action. It lacks dollar cost, cross-session search, a local browsing UI with per-session stats, a file tree that lights up during replay, a preview of exactly what was masked (it shows a count), and speeds above 8x.
 - **claude-replay** (862 stars) is the most adopted replay tool: playback (0.5x to 5x), diffs, a file activity sidebar, single HTML, auto-redaction and a local editor. It lacks tokens and cost, cross-session search, a summary header, a redaction preview and automatic masking of home paths, emails and `.env` values. No feature release since 2026-08-29.
 - **agentsview** (6.7k stars, very active) covers browsing, full-text search, cost dashboards and a masked standalone HTML export for 50+ agents. It has no replay. It is the biggest threat if it adds playback.
 
-**Where Flightlog can win:** replay plus per-step tokens and cost, a summary header, a file tree that lights up, cross-session search ("when did the agent change auth.ts?"), and a redaction preview before every export, in one `npx` command. Polish and accuracy on long real sessions (10,000 events, subagents) matter more than any single feature.
+**Where Flightreel can win:** replay plus per-step tokens and cost, a summary header, a file tree that lights up, cross-session search ("when did the agent change auth.ts?"), and a redaction preview before every export, in one `npx` command. Polish and accuracy on long real sessions (10,000 events, subagents) matter more than any single feature.
 
-**Name clash:** the npm name `flightlog` is taken (hamr0/flightlog, v0.6.4, 2026-10-23, "A flight recorder for your app"). `npx flightlog` would run that package. Ezra needs to pick the published name (for example a scoped `@ezrabuild/flightlog`, or a new name).
+**Name:** the product started as "Flightlog", but the npm name `flightlog` is taken (hamr0/flightlog, v0.6.4, 2026-10-23, "A flight recorder for your app"), so `npx flightlog` would run that package. It is now **Flightreel**. `flightreel` was free on npm and flightreel.dev was unregistered on 2026-12-17; GitHub had one empty repo with the name. Trademarks are not checked. Avoided because similar projects already use them: sessionreel, agentdashcam, runreel.
 
 ## Feature grid
 
@@ -35,7 +35,7 @@ List = local session list with stats. Diffs = real diffs of edits. HTML = single
 | agentsview | Y | P | P | N | Y | Y | Y | Y | Y |
 | agent-session-insights | N | Y | ? | P (step only) | P | P | N | Y | Y |
 | claude-code-log | Y | Y | ? | N | P | N | Y | P (tokens) | P (Codex beta) |
-| **Flightlog v1 (target)** | Y | Y | Y | Y (1-20x) | Y | Y + preview | Y | Y (per step) | Y |
+| **Flightreel v1 (target)** | Y | Y | Y | Y (1-20x) | Y | Y + preview | Y | Y (per step) | Y |
 
 ## The listed products
 

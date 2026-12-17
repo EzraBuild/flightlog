@@ -1,6 +1,6 @@
 /**
  * Local-only check: parse every real session on this machine.
- * Run with: FLIGHTLOG_LOCAL=1 pnpm vitest run tests/local
+ * Run with: FLIGHTREEL_LOCAL=1 pnpm vitest run tests/local
  * Prints counts only (never session content). Skipped in CI.
  */
 import { writeFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ import type { Step } from '../../src/core/model';
 import { discoverSessions } from '../../src/node/discover';
 import { loadSession } from '../../src/node/load';
 
-const enabled = process.env.FLIGHTLOG_LOCAL === '1';
+const enabled = process.env.FLIGHTREEL_LOCAL === '1';
 
 function countSteps(steps: Step[]): number {
   let n = 0;
@@ -59,7 +59,7 @@ describe.skipIf(!enabled)('real local sessions', () => {
       slowest,
       heapMB: Math.round(process.memoryUsage().heapUsed / 1e6),
     };
-    const out = process.env.FLIGHTLOG_REPORT;
+    const out = process.env.FLIGHTREEL_REPORT;
     if (out) writeFileSync(out, JSON.stringify(report, null, 2));
     else console.log(JSON.stringify(report, null, 2));
     expect(failures).toEqual([]);

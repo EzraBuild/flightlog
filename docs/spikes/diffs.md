@@ -35,11 +35,11 @@ Claude Code stores `totalLinesAdded` / `totalLinesRemoved` in its `cost-state` r
 | Don't match | 12 (10 recorded lower than the log, 2 higher) |
 
 - Claude Code uses both counting conventions. We count like git.
-- We don't know why 12 differ. A counter that restarts when a session is resumed would explain the low ones, but we have not verified that. One session records 18,213 added lines where the log holds 5,787. So `cost-state` line totals are a sanity check, not a source: Flightlog shows its own counts.
+- We don't know why 12 differ. A counter that restarts when a session is resumed would explain the low ones, but we have not verified that. One session records 18,213 added lines where the log holds 5,787. So `cost-state` line totals are a sanity check, not a source: Flightreel shows its own counts.
 
-**This check found a bug:** Flightlog attached only subagents started directly by the main session, so nested ones were missing from its totals. In one session the raw log held 177,272 added lines and Flightlog reported 29,979. Fixed in #17: line totals now match the raw logs exactly (see `formats.md`).
+**This check found a bug:** Flightreel attached only subagents started directly by the main session, so nested ones were missing from its totals. In one session the raw log held 177,272 added lines and Flightreel reported 29,979. Fixed in #17: line totals now match the raw logs exactly (see `formats.md`).
 
-Run the comparison: `FLIGHTLOG_LOCAL=1 FLIGHTLOG_REPORT=report.json pnpm vitest run tests/local/diff-accuracy.test.ts`.
+Run the comparison: `FLIGHTREEL_LOCAL=1 FLIGHTREEL_REPORT=report.json pnpm vitest run tests/local/diff-accuracy.test.ts`.
 
 ## Not covered (and the plan)
 

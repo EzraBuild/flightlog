@@ -6,7 +6,7 @@ import { basename, normalizePath, relativeTo, resolveAgainst } from '../../src/c
 import { agentRoots, discoverSessions } from '../../src/node/discover';
 import { readLines } from '../../src/node/lines';
 
-const tmp = mkdtempSync(path.join(os.tmpdir(), 'flightlog-test-'));
+const tmp = mkdtempSync(path.join(os.tmpdir(), 'flightreel-test-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 describe('readLines', () => {

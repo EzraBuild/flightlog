@@ -19,7 +19,7 @@ blob-report/
 
 # local-only
 .claude/settings.local.json
-.flightlog/
+.flightreel/
 fixtures/private/
 *.local.*
 

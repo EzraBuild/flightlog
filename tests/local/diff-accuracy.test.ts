@@ -1,7 +1,7 @@
 /**
  * Local-only check: compare our line counts with the totals Claude Code records
  * itself (`cost-state.totalLinesAdded/Removed`). Counts only, no content.
- * Run with: FLIGHTLOG_LOCAL=1 FLIGHTLOG_REPORT=<file> pnpm vitest run tests/local/diff-accuracy.test.ts
+ * Run with: FLIGHTREEL_LOCAL=1 FLIGHTREEL_REPORT=<file> pnpm vitest run tests/local/diff-accuracy.test.ts
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -9,7 +9,7 @@ import type { Step } from '../../src/core/model';
 import { discoverSessions } from '../../src/node/discover';
 import { loadSession } from '../../src/node/load';
 
-const enabled = process.env.FLIGHTLOG_LOCAL === '1';
+const enabled = process.env.FLIGHTREEL_LOCAL === '1';
 
 interface Totals {
   added: number;
@@ -81,7 +81,7 @@ describe.skipIf(!enabled)('diff accuracy against Claude Code totals', () => {
       });
     }
     const report = { compared, variants, legend: 'recorded, main, main+bash, main+sub, all', rows };
-    const out = process.env.FLIGHTLOG_REPORT;
+    const out = process.env.FLIGHTREEL_REPORT;
     if (out) writeFileSync(out, JSON.stringify(report, null, 1));
     expect(compared).toBeGreaterThan(0);
   });

@@ -34,8 +34,8 @@ export interface IndexEntry {
   error?: string;
 }
 
-export const flightlogHome = (env: NodeJS.ProcessEnv = process.env): string =>
-  env.FLIGHTLOG_HOME || path.join(os.homedir(), '.flightlog');
+export const flightreelHome = (env: NodeJS.ProcessEnv = process.env): string =>
+  env.FLIGHTREEL_HOME || path.join(os.homedir(), '.flightreel');
 
 export interface IndexOptions {
   roots?: AgentRoots;
@@ -56,7 +56,7 @@ export class SessionIndex {
   cacheError: string | null = null;
 
   constructor(private readonly opts: IndexOptions = {}) {
-    this.cacheFile = path.join(opts.home ?? flightlogHome(), 'index.json');
+    this.cacheFile = path.join(opts.home ?? flightreelHome(), 'index.json');
   }
 
   private async loadCache(): Promise<void> {

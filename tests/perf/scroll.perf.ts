@@ -50,7 +50,7 @@ for (const [name, pxPerFrame] of [
         rows,
       };
     }, pxPerFrame);
-    const out = process.env.FLIGHTLOG_REPORT;
+    const out = process.env.FLIGHTREEL_REPORT;
     if (out) writeFileSync(`${out}.${pxPerFrame}.json`, JSON.stringify({ name, ...run }) + '\n');
     expect(run.rows, 'rows in the page').toBeLessThan(80);
     expect(run.p95, `frame times: ${JSON.stringify(run)}`).toBeLessThan(MAX_P95_MS);
