@@ -69,6 +69,12 @@ export interface FileChange {
   hunks: Hunk[];
   /** True when content is binary or too large: stats only, no hunks. */
   statsOnly?: boolean;
+  /** Hunks were cut to keep memory bounded; counts are still complete. */
+  truncated?: boolean;
+  /** Counts are estimates (diff gave up on a huge file). */
+  approx?: boolean;
+  /** Line numbers are unknown (patch formats without them); starts are 0. */
+  noLineNumbers?: boolean;
   /** Where the diff came from, for transparency in the UI. */
   source: 'patch' | 'computed' | 'reported';
 }

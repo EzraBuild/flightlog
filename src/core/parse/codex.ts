@@ -19,6 +19,7 @@ import {
   type LineParser,
   type ParserOptions,
 } from './common.js';
+import { parseApplyPatch } from '../diff/extract.js';
 import { codexToolInfo, commandText } from './tools.js';
 
 /**
@@ -168,6 +169,8 @@ export class CodexParser implements LineParser {
   private sinceTokens: Step[] = [];
   private readonly recentPrompts: string[] = [];
   private legacy = false;
+  /** apply_patch bodies until their result arrives. */
+  private readonly patches = new Map<string, { patch: string; cwd: string | null }>();
 
   constructor(opts: ParserOptions) {
     this.b = new SessionBuilder('codex', opts);
@@ -385,6 +388,11 @@ export class CodexParser implements LineParser {
       changes: [],
     };
     if (info.readPaths?.length) step.readPaths = info.readPaths;
+    if (name === 'apply_patch') {
+      const patch =
+        typeof input === 'string' ? input : isRecord(input) ? str(input.input) : undefined;
+      if (patch) this.patches.set(callId, { patch, cwd });
+    }
     this.modelStep(step);
   }
 
@@ -403,6 +411,9 @@ export class CodexParser implements LineParser {
     step.status = out.exitCode !== undefined && out.exitCode !== 0 ? 'error' : 'ok';
     if (step.name === 'apply_patch' && /^(error|failed|Failed to)/i.test(out.text.trim()))
       step.status = 'error';
+    const pending = this.patches.get(callId);
+    this.patches.delete(callId);
+    if (pending && step.status === 'ok') step.changes = parseApplyPatch(pending.patch, pending.cwd);
   }
 
   private event(p: Record<string, unknown>, ts: number | null, line: string): void {
