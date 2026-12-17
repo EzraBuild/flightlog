@@ -142,8 +142,20 @@ export interface ToolStep extends StepBase {
   changes: FileChange[];
   /** Files read or searched, for the file tree. */
   readPaths?: string[];
-  /** Steps of a subagent started by this tool call. */
-  subagent?: { agentId: string; label: string; steps: Step[] };
+  /** The subagent started by this tool call. */
+  subagent?: SubagentRun;
+}
+
+export interface SubagentRun {
+  agentId: string;
+  label: string;
+  agentType?: string;
+  steps: Step[];
+  /**
+   * How the transcript was matched to this step: the tool result named it, its
+   * metadata named the tool call, or nothing did and it is placed by start time.
+   */
+  link: 'result' | 'meta' | 'unmatched';
 }
 
 export type SystemLevel = 'info' | 'warning' | 'error';

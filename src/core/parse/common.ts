@@ -21,6 +21,19 @@ export interface LineParser {
   finish(): Session;
 }
 
+/** Ids of records already shown elsewhere in the same session. */
+export interface SeenRecords {
+  uuids: Set<string>;
+  messageIds: Set<string>;
+  toolIds: Set<string>;
+}
+
+export const emptySeen = (): SeenRecords => ({
+  uuids: new Set(),
+  messageIds: new Set(),
+  toolIds: new Set(),
+});
+
 export interface ParserOptions {
   /** Absolute path of the log file, stored in the session meta. */
   file: string;
@@ -28,6 +41,11 @@ export interface ParserOptions {
   fallbackSessionId?: string;
   /** Marks every step as coming from this subagent. */
   agentId?: string;
+  /**
+   * Records owned by the transcripts that started this one. Forked subagents
+   * copy their parent's history; those copies are skipped, not counted twice.
+   */
+  inherited?: SeenRecords;
 }
 
 export function parseTimestamp(value: unknown): number | null {
