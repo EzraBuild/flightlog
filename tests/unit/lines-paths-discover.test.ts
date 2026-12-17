@@ -44,6 +44,14 @@ describe('readLines', () => {
     expect(got).toEqual(['{"type":"user"}']);
   });
 
+  it('splits on newlines only, not on U+2028 or U+2029 inside JSON strings', async () => {
+    const f = path.join(tmp, 'u2028.jsonl');
+    writeFileSync(f, '{"a":"x\u2028y\u2029z"}\n{"b":1}\n');
+    const got: string[] = [];
+    await readLines(f, { push: (l) => got.push(l) });
+    expect(got.map((l) => JSON.parse(l))).toEqual([{ a: 'x\u2028y\u2029z' }, { b: 1 }]);
+  });
+
   it('can resume from a byte offset', async () => {
     const f = path.join(tmp, 'resume.jsonl');
     writeFileSync(f, '{"n":1}\n{"n":2}\n');

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { clip, emptyUsage, type Session, type Step, type ToolStep, type Usage } from '../model.js';
 import {
   clipJson,
+  emptySeen,
   isRecord,
   num,
   parseTimestamp,
@@ -10,6 +11,7 @@ import {
   stripInjected,
   type LineParser,
   type ParserOptions,
+  type SeenRecords,
 } from './common.js';
 import { claudeChanges } from '../diff/extract.js';
 import { claudeToolInfo } from './tools.js';
@@ -161,9 +163,13 @@ export class ClaudeParser implements LineParser {
   private readonly rawInputs = new Map<string, unknown>();
   /** Usage seen on lines that produced no visible step (e.g. hidden thinking). */
   private readonly pendingUsage = new Map<string, Usage>();
+  /** Records this transcript owns, for de-duplicating the subagents it starts. */
+  readonly seen: SeenRecords = emptySeen();
+  private readonly inherited: SeenRecords | undefined;
 
   constructor(opts: ParserOptions) {
     this.b = new SessionBuilder('claude-code', opts);
+    this.inherited = opts.inherited;
   }
 
   skipByPrefix(prefix: string): boolean {
@@ -196,6 +202,13 @@ export class ClaudeParser implements LineParser {
     const ts = parseTimestamp(rec.timestamp);
     const isConversation = rec.uuid !== undefined;
 
+    if (rec.uuid !== undefined) {
+      if (this.inherited?.uuids.has(rec.uuid)) {
+        this.b.skip('inherited');
+        return;
+      }
+      this.seen.uuids.add(rec.uuid);
+    }
     if (isConversation) {
       this.b.setSessionId(rec.sessionId);
       this.b.seeTime(ts);
@@ -365,8 +378,11 @@ export class ClaudeParser implements LineParser {
     const m = msg.data;
     const model = m.model && !m.model.startsWith('<') ? m.model : undefined;
     this.b.seeModel(model);
-    const usage = m.usage ? toUsage(m.usage) : undefined;
     const msgId = m.id;
+    if (msgId) this.seen.messageIds.add(msgId);
+    // A response the parent already counted: show new blocks, don't bill it again.
+    const billed = msgId !== undefined && this.inherited?.messageIds.has(msgId) === true;
+    const usage = m.usage && !billed ? toUsage(m.usage) : undefined;
 
     if (rec.isApiErrorMessage) {
       const text = Array.isArray(m.content)
@@ -424,6 +440,11 @@ export class ClaudeParser implements LineParser {
             created.push(this.unknownBlock(block, ts));
             break;
           }
+          if (this.inherited?.toolIds.has(tu.data.id)) {
+            this.b.skip('inherited');
+            break;
+          }
+          this.seen.toolIds.add(tu.data.id);
           const info = claudeToolInfo(tu.data.name, tu.data.input, this.b.meta.cwd);
           const step: ToolStep = {
             kind: 'tool',
@@ -497,7 +518,8 @@ export class ClaudeParser implements LineParser {
   ): void {
     const step = this.b.tool(tr.tool_use_id);
     if (!step) {
-      this.b.warnings.orphanResults++;
+      if (this.inherited?.toolIds.has(tr.tool_use_id)) this.b.skip('inherited');
+      else this.b.warnings.orphanResults++;
       return;
     }
     const text = resultText(tr.content);
@@ -519,10 +541,9 @@ export class ClaudeParser implements LineParser {
     if (editOk || (step.category === 'bash' && meta?.bashEditDiff)) {
       step.changes = claudeChanges(step.name, rawInput, toolUseResult, this.b.meta.cwd);
     }
-    if (step.category === 'agent' && meta) {
-      const agentId = str(meta.agentId);
-      if (agentId) step.subagent = { agentId, label: step.title, steps: [] };
-    }
+    // Any tool can start a subagent (Agent, Task, Skill, ...).
+    const agentId = str(meta?.agentId);
+    if (agentId) step.subagent = { agentId, label: step.title, steps: [], link: 'result' };
   }
 
   private system(rec: Envelope, ts: number | null): void {
