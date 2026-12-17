@@ -1,4 +1,4 @@
-# Flightlog: see exactly what your AI agent did
+# Flightreel: see exactly what your AI agent did
 
 > **Kickoff prompt (paste into Claude Code, opened in this folder):**
 > Read CLAUDE.md and PROJECT.md fully. First, check the competition listed in PROJECT.md and write docs/COMPETITION.md. If something already does exactly this well, stop and tell me. Otherwise, set up the private repo and CI as CLAUDE.md says, turn the v1 scope into GitHub issues, and do the risk spikes first. If a spike shows the idea can't work well, stop and tell me. If not, build v1 issue by issue, following every rule. When v1 is done, give me a short report.
@@ -7,7 +7,7 @@
 
 Coding agents like Claude Code and Codex now work alone for an hour at a time. When you come back, you don't really know what they did.
 
-Flightlog reads the session logs these agents already save on your computer and turns each session into a timeline you can replay like a video:
+Flightreel reads the session logs these agents already save on your computer and turns each session into a timeline you can replay like a video:
 - every prompt;
 - every command it ran, with its output;
 - every file it changed, as a diff;
@@ -41,7 +41,7 @@ These need checking:
 
 ## v1 scope
 
-1. **`npx flightlog`** opens a local web viewer that lists projects and sessions. For each: date, duration, a title from the first prompt, tokens, estimated cost, files changed, commands run and errors.
+1. **`npx flightreel`** opens a local web viewer that lists projects and sessions. For each: date, duration, a title from the first prompt, tokens, estimated cost, files changed, commands run and errors.
 2. **Parsers:**
    - Claude Code session logs (JSONL under `~/.claude/projects/`);
    - Codex CLI sessions (`~/.codex/sessions/`);
@@ -76,7 +76,7 @@ Hosted sharing (v1.5: one-click upload to a secret GitHub Gist), team dashboards
 - **Export:** vite-plugin-singlefile.
 - **Live updates:** chokidar.
 - **Parsing:** Zod schemas.
-- **Storage:** no database. Read the log files directly, with an optional cache index in `~/.flightlog`.
+- **Storage:** no database. Read the log files directly, with an optional cache index in `~/.flightreel`.
 
 ## Hard parts (spike these first)
 
@@ -89,7 +89,7 @@ Hosted sharing (v1.5: one-click upload to a secret GitHub Gist), team dashboards
 
 - No sessions found (explain where they live and the retention setting).
 - A corrupted line.
-- A format version Flightlog doesn't know yet.
+- A format version Flightreel doesn't know yet.
 - Huge outputs.
 - Binary files.
 - Sessions spanning several repos.
@@ -109,7 +109,7 @@ Hosted sharing (v1.5: one-click upload to a secret GitHub Gist), team dashboards
 ## Launch kit (drafts only, in docs/launch/)
 
 - A 20-second GIF replaying a real agent session.
-- A Show HN post: "Show HN: Flightlog – replay what your AI coding agent did".
+- A Show HN post: "Show HN: Flightreel – replay what your AI coding agent did".
 - Posts for X and LinkedIn.
 - Reddit posts for r/ClaudeAI and r/ChatGPTCoding. Check each subreddit's rules.
 

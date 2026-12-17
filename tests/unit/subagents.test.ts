@@ -8,7 +8,7 @@ import { OpenSession } from '../../src/node/open';
 import { mapLimit } from '../../src/node/subagents';
 import { expandAll } from '../support/expand';
 
-const tmp = mkdtempSync(path.join(os.tmpdir(), 'flightlog-sub-'));
+const tmp = mkdtempSync(path.join(os.tmpdir(), 'flightreel-sub-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 let clock = Date.parse('2026-01-01T00:00:00Z');

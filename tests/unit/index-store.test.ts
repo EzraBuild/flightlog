@@ -7,7 +7,7 @@ import { SessionIndex, type IndexEntry } from '../../src/node/index-store';
 import { scanAll, type ScanResult } from '../../src/node/pool';
 import { syntheticRecords, toJsonl, writeSessions } from '../support/synthetic';
 
-const tmp = mkdtempSync(path.join(os.tmpdir(), 'flightlog-index-'));
+const tmp = mkdtempSync(path.join(os.tmpdir(), 'flightreel-index-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 let n = 0;

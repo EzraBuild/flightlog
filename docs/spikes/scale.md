@@ -15,7 +15,7 @@ Budget: opens in under 2 s with 500 sessions.
 In the real first read, 63 of 103 sessions are done after 10 s and 102 after 20 s. The last one has 5.3 GB of subagents and takes about 40 s on its own.
 
 How it works:
-- `SessionIndex.open()` lists every session from the cache in `~/.flightlog/index.json`. Sessions not in the cache get a quick look at the first and last 128 KB: title, start and end.
+- `SessionIndex.open()` lists every session from the cache in `~/.flightreel/index.json`. Sessions not in the cache get a quick look at the first and last 128 KB: title, start and end.
 - `SessionIndex.refresh()` reads new and changed sessions in full in worker threads, newest first. Old totals stay visible, marked stale, until the new ones are ready.
 - A session is re-read when the size or time of its log or of any subagent transcript changes.
 - Transcripts are summarized one at a time and then dropped, so memory does not grow with log size.

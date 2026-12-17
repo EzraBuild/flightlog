@@ -18,7 +18,7 @@ The idea works. Every real session on the dev machine parses without a crash:
 
 **Checked against the raw logs.** `tests/local/raw-recount.test.ts` recounts every Claude Code session without our parser:
 
-| | Raw logs | Flightlog |
+| | Raw logs | Flightreel |
 |---|---|---|
 | Subagent transcripts | 892 | 892 |
 | Tool calls | 91,812 | 91,812 |

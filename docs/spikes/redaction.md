@@ -54,7 +54,7 @@ The real sessions found four problems the test set had missed. All are fixed and
 
 The leftovers were judged by their shape (letters and digits replaced), not read one by one, so a secret among the generic ones can't be ruled out completely.
 
-Run it: download `gitleaks.toml`, then `GITLEAKS_TOML=<file> FLIGHTLOG_LOCAL=1 FLIGHTLOG_REPORT=<file> pnpm vitest run tests/local/redact-real.test.ts`. It takes over 10 minutes, nearly all of it in the gitleaks rules.
+Run it: download `gitleaks.toml`, then `GITLEAKS_TOML=<file> FLIGHTREEL_LOCAL=1 FLIGHTREEL_REPORT=<file> pnpm vitest run tests/local/redact-real.test.ts`. It takes over 10 minutes, nearly all of it in the gitleaks rules.
 
 ## Speed
 

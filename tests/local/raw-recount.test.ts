@@ -1,7 +1,7 @@
 /**
  * Local-only check: recount tool calls, line changes, tokens and subagents
  * straight from the raw Claude Code logs, without our parser, and compare.
- * Run with: FLIGHTLOG_LOCAL=1 FLIGHTLOG_REPORT=<file> pnpm vitest run tests/local/raw-recount.test.ts
+ * Run with: FLIGHTREEL_LOCAL=1 FLIGHTREEL_REPORT=<file> pnpm vitest run tests/local/raw-recount.test.ts
  * Writes counts only, never session content.
  */
 import { createReadStream, existsSync, readdirSync, writeFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ import type { Step } from '../../src/core/model';
 import { discoverSessions } from '../../src/node/discover';
 import { loadSession } from '../../src/node/load';
 
-const enabled = process.env.FLIGHTLOG_LOCAL === '1';
+const enabled = process.env.FLIGHTREEL_LOCAL === '1';
 
 interface Counts {
   agents: number;
@@ -125,7 +125,7 @@ describe.skipIf(!enabled)('recount from raw logs', () => {
       }
       if (Object.keys(diff).length) off.push({ mb: Math.round(f.size / 1e6), ...diff });
     }
-    const out = process.env.FLIGHTLOG_REPORT;
+    const out = process.env.FLIGHTREEL_REPORT;
     if (out) writeFileSync(out, JSON.stringify({ sessions, unmatched, total, off }, null, 1));
     expect(off).toEqual([]);
   });
@@ -148,7 +148,7 @@ describe.skipIf(!enabled)('recount from raw logs', () => {
       sessions++;
       if (ours !== raw) off.push({ raw, ours });
     }
-    const out = process.env.FLIGHTLOG_REPORT;
+    const out = process.env.FLIGHTREEL_REPORT;
     if (out) writeFileSync(`${out}.codex.json`, JSON.stringify({ sessions, off }));
     expect(off).toEqual([]);
   });

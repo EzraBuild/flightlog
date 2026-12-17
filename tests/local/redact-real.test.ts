@@ -1,6 +1,6 @@
 /**
  * Local-only: redact every real session, then scan the result with gitleaks' own rules.
- * GITLEAKS_TOML=<gitleaks.toml> FLIGHTLOG_LOCAL=1 FLIGHTLOG_REPORT=<file> pnpm vitest run tests/local/redact-real.test.ts
+ * GITLEAKS_TOML=<gitleaks.toml> FLIGHTREEL_LOCAL=1 FLIGHTREEL_REPORT=<file> pnpm vitest run tests/local/redact-real.test.ts
  * Reports rule names, counts and shapes only, never values.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -92,7 +92,7 @@ function scan(text: string, rules: Leak[], add: (id: string, secret: string) => 
 }
 
 const toml = process.env.GITLEAKS_TOML;
-describe.skipIf(process.env.FLIGHTLOG_LOCAL !== '1' || !toml)('redacting real sessions', () => {
+describe.skipIf(process.env.FLIGHTREEL_LOCAL !== '1' || !toml)('redacting real sessions', () => {
   it('leaves nothing that gitleaks finds', { timeout: 60 * 60_000 }, async () => {
     const { rules, failed } = gitleaksRules(readFileSync(toml!, 'utf8'));
     const before: Record<string, number> = {};
@@ -131,7 +131,7 @@ describe.skipIf(process.env.FLIGHTLOG_LOCAL !== '1' || !toml)('redacting real se
       times.push([ms, Math.round(raw.length / 1e5) / 10, Math.round(performance.now() - t - ms)]);
       // Saved as it goes: the gitleaks scan is slow on large sessions.
       const report = { sessions, rules: rules.length, failed, slowest, homes, before, after, ours };
-      const file = process.env.FLIGHTLOG_REPORT;
+      const file = process.env.FLIGHTREEL_REPORT;
       if (file) writeFileSync(file, JSON.stringify({ ...report, 'ms,Mchars,scanMs': times }));
     }
     const specific = Object.keys(after).filter((id) => !AMBIGUOUS.has(id));
