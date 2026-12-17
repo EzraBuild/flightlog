@@ -1,6 +1,3 @@
-.page {
-  flex: 1;
-}
 .intro {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 720px);
@@ -8,17 +5,6 @@
   align-items: end;
   padding: 40px var(--gutter) 32px;
 }
-h1 {
-  font-size: 40px;
-  font-weight: 500;
-  letter-spacing: -0.035em;
-  line-height: 44px;
-  text-wrap: balance;
-}
-h1 .dim {
-  display: block;
-}
-
 /* Totals of the sessions in view, with corner marks. */
 .totals {
   display: grid;
@@ -115,60 +101,6 @@ h1 .dim {
 }
 .sessions-head h2 {
   margin-right: auto;
-}
-.field {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  color: var(--dim);
-}
-.field:hover {
-  border-color: var(--line-strong);
-}
-.field:focus-within {
-  border-color: var(--accent);
-}
-.field input {
-  width: 220px;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: var(--text);
-}
-.field input::placeholder {
-  color: var(--faint);
-}
-.field input::-webkit-search-cancel-button {
-  display: none;
-}
-kbd {
-  padding: 0 5px;
-  border: 1px solid var(--line);
-  color: var(--faint);
-  font: 11px/16px var(--mono);
-}
-.choice {
-  display: flex;
-  border: 1px solid var(--line);
-}
-.choice button {
-  height: 32px;
-  padding: 0 12px;
-  color: var(--dim);
-}
-.choice button + button {
-  border-left: 1px solid var(--line);
-}
-.choice button:hover {
-  color: var(--text);
-}
-.choice button[aria-pressed='true'] {
-  background: var(--text);
-  color: var(--bg);
 }
 .select {
   height: 34px;
@@ -270,7 +202,25 @@ kbd {
   white-space: nowrap;
 }
 .title {
+  color: inherit;
   font-weight: 500;
+  text-decoration: none;
+}
+/* The whole row opens the session. The link in it is what keyboards and screen readers use. */
+.sessions tbody tr {
+  position: relative;
+}
+.title::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+.title:focus-visible {
+  outline: 0;
+}
+.title:focus-visible::after {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 .sub {
   color: var(--faint);
@@ -314,14 +264,6 @@ kbd {
   align-items: center;
   padding: 20px var(--gutter);
 }
-.no-match {
-  padding: 56px var(--gutter);
-}
-.no-match p {
-  margin: 4px 0 20px;
-  color: var(--dim);
-}
-
 .sources {
   padding: 24px var(--gutter) 40px;
 }
@@ -361,35 +303,6 @@ kbd {
   line-height: 24px;
 }
 
-.skeleton div {
-  display: flex;
-  gap: 32px;
-  align-items: center;
-  height: 63px;
-  padding: 0 var(--gutter);
-  border-top: 1px solid var(--line);
-}
-.skeleton i {
-  width: 72px;
-  height: 8px;
-  background: var(--line);
-}
-.skeleton i:first-child {
-  width: min(360px, 50%);
-  margin-right: auto;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .skeleton i,
-  .pending {
-    animation: breathe 1.6s ease-in-out infinite alternate;
-  }
-  @keyframes breathe {
-    to {
-      opacity: 0.4;
-    }
-  }
-}
-
 /* No room for the project column: choose the project from a menu. */
 @media (width < 1240px) {
   .intro {
@@ -412,10 +325,6 @@ kbd {
   .intro {
     padding-block: 28px 24px;
   }
-  h1 {
-    font-size: 30px;
-    line-height: 34px;
-  }
   .totals {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
@@ -429,18 +338,6 @@ kbd {
   }
   .sessions-head h2 {
     width: 100%;
-  }
-  .field {
-    width: 100%;
-    height: 40px;
-  }
-  .field input {
-    flex: 1;
-    /* Smaller text makes iOS zoom in when the field gets focus. */
-    font-size: 16px;
-  }
-  .field kbd {
-    display: none;
   }
   .choice {
     width: 100%;

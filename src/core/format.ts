@@ -29,6 +29,12 @@ export function formatDuration(ms: number): string {
   return `${whole.format(Math.floor(m / 60))}h ${pad(m % 60)}m`;
 }
 
+/** 320ms, 4.2s, then like formatDuration. For single steps, where less than a second matters. */
+export function formatStepTime(ms: number): string {
+  if (ms < 1_000) return `${Math.round(ms)}ms`;
+  return ms < 9_950 ? `${(ms / 1_000).toFixed(1)}s` : formatDuration(ms);
+}
+
 const dayThisYear = new Intl.DateTimeFormat(LOCALE, { month: 'short', day: 'numeric' });
 const dayOtherYear = new Intl.DateTimeFormat(LOCALE, {
   month: 'short',
@@ -41,11 +47,19 @@ const clock = new Intl.DateTimeFormat(LOCALE, {
   hourCycle: 'h23',
 });
 
+const clockSeconds = new Intl.DateTimeFormat(LOCALE, {
+  hour: '2-digit',
+  minute: '2-digit',
+  second: '2-digit',
+  hourCycle: 'h23',
+});
+
 export function formatDay(ts: number, now = Date.now()): string {
   const thisYear = new Date(ts).getFullYear() === new Date(now).getFullYear();
   return (thisYear ? dayThisYear : dayOtherYear).format(ts);
 }
 export const formatTime = (ts: number): string => clock.format(ts);
+export const formatClock = (ts: number): string => clockSeconds.format(ts);
 
 /** Show a path inside the home folder as `~/...`. */
 export function tildePath(path: string, home: string): string {

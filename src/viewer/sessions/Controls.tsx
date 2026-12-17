@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo } from 'react';
 import type { SessionRow } from '../../core/api';
 import { AGENT_LABEL, type AgentKind } from '../../core/model';
-import { CloseIcon, SearchIcon } from '../ui/icons';
+import { SearchField } from '../ui/SearchField';
 import { SORTS, type Project, type SortKey, type View } from './view';
 
 const AGENTS = Object.keys(AGENT_LABEL) as AgentKind[];
@@ -21,7 +21,12 @@ export function Controls({ sessions, projects, view, onChange }: ControlsProps) 
 
   return (
     <>
-      <TextFilter text={view.text} onChange={(text) => onChange({ text })} />
+      <SearchField
+        label="Filter sessions"
+        placeholder="Filter by title, branch, model"
+        text={view.text}
+        onChange={(text) => onChange({ text })}
+      />
       {agents.length > 1 && (
         <div className="choice" role="group" aria-label="Agent">
           {(['all', ...agents] as const).map((a) => (
@@ -65,51 +70,5 @@ export function Controls({ sessions, projects, view, onChange }: ControlsProps) 
         ))}
       </select>
     </>
-  );
-}
-
-function TextFilter({ text, onChange }: { text: string; onChange: (text: string) => void }) {
-  const input = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const typing = e.target instanceof Element && e.target.matches('input, select, textarea');
-      if (e.key !== '/' || typing || e.ctrlKey || e.metaKey || e.altKey) return;
-      e.preventDefault();
-      input.current?.focus();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
-
-  return (
-    <label className="field">
-      <SearchIcon />
-      <span className="sr-only">Filter sessions</span>
-      <input
-        ref={input}
-        type="search"
-        placeholder="Filter by title, branch, model"
-        value={text}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === 'Escape') onChange('');
-        }}
-      />
-      {text ? (
-        <button
-          type="button"
-          aria-label="Clear filter"
-          onClick={() => {
-            onChange('');
-            input.current?.focus();
-          }}
-        >
-          <CloseIcon />
-        </button>
-      ) : (
-        <kbd aria-hidden="true">/</kbd>
-      )}
-    </label>
   );
 }

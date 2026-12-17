@@ -24,7 +24,7 @@ for (const [name, pxPerFrame] of [
   test(`10,000 steps scroll smoothly: ${name}`, async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveTitle('10000 steps');
-    const list = page.getByRole('region', { name: 'Session steps' });
+    const list = page.getByRole('feed', { name: 'Session steps' });
     await expect(list.locator('article').first()).toBeVisible();
     const run = await list.evaluate(async (el, step): Promise<Run> => {
       const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
@@ -33,7 +33,7 @@ for (const [name, pxPerFrame] of [
       let rows = 0;
       let last = await frame();
       for (let i = 0; i < 300; i++) {
-        el.scrollTop += step;
+        window.scrollBy(0, step);
         const now = await frame();
         times.push(now - last);
         last = now;
@@ -59,12 +59,27 @@ for (const [name, pxPerFrame] of [
 
 test('the last step is reachable and expanding a step keeps the list working', async ({ page }) => {
   await page.goto('/');
-  const list = page.getByRole('region', { name: 'Session steps' });
-  await list.evaluate((el) => el.scrollTo(0, el.scrollHeight));
-  await expect(list.locator('[data-index="9999"]')).toBeVisible();
-  const long = list.locator('article', { has: page.locator('pre') }).last();
+  const list = page.getByRole('feed', { name: 'Session steps' });
+  const last = list.locator('[data-index="9999"]');
+  await expect(async () => {
+    // Rows are measured as they appear, so the end moves a little at first.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    await expect(last).toBeInViewport({ timeout: 500 });
+  }).toPass();
+  const some = list.locator('[data-index]', { has: page.getByText(/^Show all/) }).last();
+  const long = list.locator(`[data-index="${await some.getAttribute('data-index')}"]`);
   const before = (await long.boundingBox())!.height;
-  await long.getByRole('button').click();
-  await expect(long.getByRole('button')).toHaveAttribute('aria-expanded', 'true');
-  expect((await long.boundingBox())!.height).toBeGreaterThanOrEqual(before);
+  await long.getByRole('button').first().click();
+  await expect(long.getByRole('button').first()).toHaveAttribute('aria-expanded', 'true');
+  expect((await long.boundingBox())!.height).toBeGreaterThan(before);
+});
+
+test('search in 10,000 steps answers quickly', async ({ page }) => {
+  await page.goto('/');
+  const list = page.getByRole('feed', { name: 'Session steps' });
+  await expect(list.locator('article').first()).toBeVisible();
+  const start = Date.now();
+  await page.getByRole('searchbox').fill('module-7/file-47');
+  await expect(page.getByText(/^\d+ steps of 10,000/)).toBeVisible();
+  expect(Date.now() - start).toBeLessThan(process.env.CI ? 3_000 : 1_000);
 });

@@ -1,28 +1,9 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import { test as base, type Page } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
-
-const EMPTY = 'http://127.0.0.1:4802/';
-const TROUBLE = 'http://127.0.0.1:4803/';
-
-/** Every test fails on console errors and warnings, except where it expects them. */
-const test = base.extend<{ consoleMessages: string[] }>({
-  consoleMessages: [
-    async ({ page }, use) => {
-      const messages: string[] = [];
-      page.on('console', (m) => {
-        if (m.type() === 'error' || m.type() === 'warning') messages.push(m.text());
-      });
-      page.on('pageerror', (e) => messages.push(e.message));
-      await use(messages);
-      expect(messages).toEqual([]);
-    },
-    { auto: true },
-  ],
-});
+import { EMPTY, expect, heading, test, tooWide, TROUBLE } from './fixtures';
 
 const rows = (page: Page) => page.getByRole('row').filter({ has: page.getByRole('cell') });
-const heading = (page: Page) => page.getByRole('heading', { level: 1 });
 
 async function openDemo(page: Page) {
   await page.goto('/');
@@ -136,10 +117,7 @@ for (const width of [1440, 1024, 390]) {
   test(`fits a ${width}px window`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await openDemo(page);
-    const tooWide = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(tooWide).toBe(0);
+    expect(await tooWide(page)).toBe(0);
     // Projects stay reachable: a list on wide screens, a menu on narrow ones.
     if (width < 1240) {
       await page.getByRole('combobox', { name: 'Project' }).selectOption({ label: 'infra (2)' });

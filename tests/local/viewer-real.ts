@@ -3,7 +3,7 @@
  * then with a full one. Prints numbers only and takes no screenshots.
  * Run with: pnpm build && node tests/local/viewer-real.ts
  */
-import { chromium } from '@playwright/test';
+import { chromium, type Page } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import os from 'node:os';
@@ -15,7 +15,51 @@ const home = mkdtempSync(path.join(os.tmpdir(), 'flightreel-real-'));
 const cli = path.join(import.meta.dirname, '../../dist/cli.mjs');
 const since = (t: number) => Math.round(performance.now() - t);
 
-async function run(label: string) {
+/** Open every session, go to its end, and count what does not look right. */
+async function openAll(page: Page, list: SessionList) {
+  const times: number[] = [];
+  let failed = 0;
+  let tooWide = 0;
+  let steps = 0;
+  let unknown = 0;
+  for (const { key } of list.sessions) {
+    const start = performance.now();
+    await page.evaluate((k) => (window.location.hash = `#/session/${k}`), key);
+    const first = page.locator('article').first();
+    const ok = await first.waitFor({ timeout: 30_000 }).then(
+      () => true,
+      () => false,
+    );
+    times.push(since(start));
+    if (!ok) failed++;
+    for (let i = 0; i < 3; i++) {
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(150);
+    }
+    const seen = await page.evaluate(() => ({
+      wide: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      steps: Number(document.querySelector('article')?.getAttribute('aria-setsize') ?? 0),
+      unknown: document.querySelectorAll('article[data-kind="unknown"]').length,
+    }));
+    if (seen.wide) tooWide++;
+    steps += seen.steps;
+    unknown += seen.unknown;
+    await page.evaluate(() => (window.location.hash = '#/'));
+    await page.locator('tbody tr').first().waitFor();
+  }
+  times.sort((a, b) => a - b);
+  console.log('opened', {
+    sessions: times.length,
+    failed,
+    tooWide,
+    steps,
+    unknown,
+    medianMs: times[times.length >> 1],
+    slowestMs: times.slice(-5),
+  });
+}
+
+async function run(label: string, openSessions = false) {
   const started = performance.now();
   const server = spawn(process.execPath, [cli, '--port', String(PORT), '--no-open'], {
     env: { ...process.env, FLIGHTREEL_HOME: home },
@@ -45,6 +89,7 @@ async function run(label: string) {
         [...document.querySelectorAll('td.num')].filter((e) => e.scrollWidth > e.clientWidth + 1)
           .length,
     );
+    if (openSessions) await openAll(page, list);
     const sessions = list.sessions.length;
     const errors = list.sessions.filter((s) => s.state === 'error').length;
     console.log(label, {
@@ -67,7 +112,7 @@ async function run(label: string) {
 
 try {
   await run('empty cache');
-  await run('full cache');
+  await run('full cache', true);
 } finally {
   rmSync(home, { recursive: true, force: true });
 }

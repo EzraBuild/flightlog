@@ -1,33 +1,21 @@
 import { open, stat } from 'node:fs/promises';
-import { totalTokens, type AgentKind, type Session, type SessionMeta } from '../core/model.js';
+import type { AgentKind, Session, SessionMeta } from '../core/model.js';
 import { ClaudeParser } from '../core/parse/claude.js';
 import { CodexParser } from '../core/parse/codex.js';
-import { computeStats, lineTotals, mergeSubagent, usageTotal, type Stats } from '../core/stats.js';
+import { computeStats, mergeSubagent, type Stats } from '../core/stats.js';
 import type { SessionFile } from './discover.js';
 import { readGemini } from './gemini.js';
 import { readLines } from './lines.js';
 import { listSubagents, mapLimit, readSubagents } from './subagents.js';
 
-/** Short totals for one subagent, so its row can be shown before it is loaded. */
-export interface AgentSummary {
-  steps: number;
-  toolCalls: number;
-  errors: number;
-  files: number;
-  added: number;
-  removed: number;
-  tokens: number;
-  costUsd: number;
-  /** Tokens of models whose price is not known. */
-  unpriced: number;
-}
-
 export type SummaryMeta = Omit<SessionMeta, 'file' | 'id' | 'agent'>;
 
 export interface SessionSummary {
   meta: SummaryMeta;
+  /** Totals of the session, subagents included. */
   stats: Stats;
-  subagents: Record<string, AgentSummary>;
+  /** Totals of each subagent alone, so it can be shown before it is loaded. */
+  subagents: Record<string, Stats>;
   corruptLines: number;
   unknownRecords: number;
 }
@@ -85,17 +73,7 @@ export async function scanSession(f: SessionFile): Promise<SessionSummary> {
   const errors = await readSubagents(f.file, parser.seen, ({ id, session }) => {
     const stats = computeStats(session.steps);
     mergeSubagent(out.stats, stats);
-    const usage = usageTotal(stats);
-    out.subagents[id] = {
-      steps: stats.steps,
-      toolCalls: stats.toolCalls,
-      errors: stats.errors,
-      files: Object.keys(stats.files).length,
-      ...lineTotals(stats),
-      tokens: totalTokens(usage),
-      costUsd: usage.costUsd,
-      unpriced: usage.unpriced,
-    };
+    out.subagents[id] = stats;
     for (const m of session.meta.models) if (!out.meta.models.includes(m)) out.meta.models.push(m);
     for (const c of session.meta.cwds) if (!out.meta.cwds.includes(c)) out.meta.cwds.push(c);
     out.corruptLines += session.warnings.corruptLines;

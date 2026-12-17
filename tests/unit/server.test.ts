@@ -1,9 +1,9 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { request, type IncomingHttpHeaders, type Server } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SessionList } from '../../src/core/api';
+import type { SessionDetail, SessionList, SubagentDetail } from '../../src/core/api';
 import { SessionIndex } from '../../src/node/index-store';
 import { browserCommand } from '../../src/node/open-browser';
 import { startServer } from '../../src/node/server';
@@ -114,6 +114,69 @@ describe('GET /api/sessions', () => {
     });
     await broken.open();
     expect(new Set(broken.problems.map((p) => p.agent)).size).toBe(3);
+  });
+});
+
+describe('GET /api/sessions/<key>', () => {
+  const detail = async (key: string) =>
+    JSON.parse((await get(`/api/sessions/${key}`)).body) as SessionDetail;
+
+  it('opens a session, and reads it again only when the log changed', async () => {
+    const { key } = (await list()).sessions[0]!;
+    const first = await detail(key);
+    expect(first.session.steps.length).toBeGreaterThan(100);
+    expect(first.session.meta.title).toMatch(/^Task 1:/);
+    const { file } = first.session.meta;
+    const more = { type: 'user', uuid: 'new', message: { role: 'user', content: 'One more' } };
+    appendFileSync(file, JSON.stringify(more) + '\n');
+    const second = await detail(key);
+    expect(second.session.steps).toHaveLength(first.session.steps.length + 1);
+  });
+
+  it('loads the steps of a subagent when asked', async () => {
+    const { key } = (await list()).sessions[0]!;
+    const { file } = (await detail(key)).session.meta;
+    const dir = path.join(file.replace(/\.jsonl$/, ''), 'subagents');
+    mkdirSync(dir, { recursive: true });
+    const record = {
+      type: 'user',
+      uuid: 'sub-1',
+      timestamp: '2026-06-01T10:00:00Z',
+      message: { role: 'user', content: 'Look around' },
+    };
+    writeFileSync(path.join(dir, 'agent-x1.jsonl'), JSON.stringify(record) + '\n');
+    writeFileSync(path.join(dir, 'agent-x1.meta.json'), '{"description":"Look"}');
+
+    const opened = await detail(key);
+    expect(opened.agents).toMatchObject({ x1: { parent: null } });
+    const host = opened.session.steps.find((s) => s.kind === 'tool' && s.subagent);
+    expect(host).toMatchObject({ subagent: { agentId: 'x1', unloaded: true, steps: [] } });
+    const reply = await get(`/api/sessions/${key}/agents/x1`);
+    const { steps } = JSON.parse(reply.body) as SubagentDetail;
+    expect(steps).toMatchObject([{ kind: 'prompt', text: { text: 'Look around' } }]);
+
+    // Its totals are known once the session has been read in full.
+    const none = path.join(tmp, 'none');
+    const later = new SessionIndex({ roots: { claude, codex: none, gemini: none }, home: none });
+    await later.open();
+    await later.refresh();
+    const entry = [...later.entries.values()].find((e) => e.file.file === file)!;
+    expect(entry.summary!.subagents.x1).toMatchObject({ steps: 1, prompts: 1 });
+  });
+
+  it('says what does not exist', async () => {
+    const { key } = (await list()).sessions[0]!;
+    for (const p of [
+      '0000000000000000',
+      `${key}/agents/nope`,
+      `${key}/other`,
+      `${key}/agents/a/b`,
+    ]) {
+      const reply = await get(`/api/sessions/${p}`);
+      expect(reply.status, p).toBe(404);
+      expect(JSON.parse(reply.body).error, p).not.toBe('');
+    }
+    expect((await get('/api/elsewhere')).status).toBe(404);
   });
 });
 

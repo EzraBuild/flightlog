@@ -1,4 +1,5 @@
-import type { AgentKind } from './model.js';
+import type { AgentKind, Session, Step } from './model.js';
+import type { Stats } from './stats.js';
 
 /** What the local server sends to the viewer. */
 
@@ -65,4 +66,25 @@ export interface SessionList {
   cacheDir: string;
   /** The user's home folder, to show paths as `~/...`. */
   home: string;
+}
+
+/** What is known about a subagent before its steps are loaded. */
+export interface AgentInfo {
+  /** The subagent that started it, or null for the main session. */
+  parent: string | null;
+  /** Its own totals, or null until the session has been read in full. */
+  stats: Stats | null;
+}
+
+/** One session, opened. Steps of subagents are loaded when they are expanded. */
+export interface SessionDetail {
+  key: string;
+  session: Session;
+  agents: Record<string, AgentInfo>;
+  /** The user's home folder, to show paths as `~/...`. */
+  home: string;
+}
+
+export interface SubagentDetail {
+  steps: Step[];
 }

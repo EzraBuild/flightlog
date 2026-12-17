@@ -13,7 +13,10 @@ import {
   type AgentMeta,
 } from './subagents.js';
 
-interface AgentInfo {
+/** Asked for something that does not exist. */
+export class NotFound extends Error {}
+
+interface AgentFile {
   id: string;
   file: string;
   meta: AgentMeta;
@@ -34,7 +37,7 @@ export class OpenSession {
 
   private constructor(
     readonly session: Session,
-    private readonly agents: Map<string, AgentInfo>,
+    private readonly agents: Map<string, AgentFile>,
     private readonly mainSeen: SeenRecords | null,
   ) {}
 
@@ -63,11 +66,16 @@ export class OpenSession {
   /** Steps of one subagent. Its own subagents are listed but not loaded. */
   async subagentSteps(id: string): Promise<Step[]> {
     const known = this.agents.get(id);
-    if (!known) throw new Error(`No subagent ${id} in this session`);
+    if (!known) throw new NotFound(`No subagent ${id} in this session`);
     return (await this.load(known)).steps;
   }
 
-  private load(agent: AgentInfo): Promise<Loaded> {
+  /** Every subagent that can be loaded, with the one that started it (null: the session itself). */
+  parents(): Map<string, string | null> {
+    return new Map([...this.agents.values()].map((a) => [a.id, this.parentOf(a)]));
+  }
+
+  private load(agent: AgentFile): Promise<Loaded> {
     let p = this.loaded.get(agent.id);
     if (!p) {
       p = this.read(agent);
@@ -78,7 +86,7 @@ export class OpenSession {
     return p;
   }
 
-  private async read(agent: AgentInfo): Promise<Loaded> {
+  private async read(agent: AgentFile): Promise<Loaded> {
     // Forks copy history from any ancestor, so those records must be known first.
     const inherited: SeenRecords = {
       uuids: new Set(this.mainSeen!.uuids),
@@ -99,8 +107,8 @@ export class OpenSession {
   }
 
   /** Parents of an agent, outermost first. Empty for agents started by the main session. */
-  private ancestors(agent: AgentInfo): AgentInfo[] {
-    const out: AgentInfo[] = [];
+  private ancestors(agent: AgentFile): AgentFile[] {
+    const out: AgentFile[] = [];
     const visited = new Set([agent.id]);
     let cur = this.agents.get(agent.meta.parentAgentId ?? '');
     while (cur && !visited.has(cur.id)) {
@@ -111,7 +119,7 @@ export class OpenSession {
     return cur ? [] : out; // `cur` left over means a cycle: treat as top level.
   }
 
-  private parentOf(agent: AgentInfo): string | null {
+  private parentOf(agent: AgentFile): string | null {
     return this.ancestors(agent).at(-1)?.id ?? null;
   }
 
@@ -126,7 +134,7 @@ export class OpenSession {
       if (!this.agents.has(t.subagent.agentId)) missing++;
       else if (!byRef.has(t.subagent.agentId)) byRef.set(t.subagent.agentId, t);
     }
-    const lost: AgentInfo[] = [];
+    const lost: AgentFile[] = [];
     for (const a of this.agents.values()) {
       // One parent each, from metadata. A fork's log can start with the call that
       // launched it; without this check it would be listed inside itself, forever.
@@ -155,7 +163,7 @@ export class OpenSession {
     }
   }
 
-  private stub(a: AgentInfo, title: string, link: SubagentRun['link']): SubagentRun {
+  private stub(a: AgentFile, title: string, link: SubagentRun['link']): SubagentRun {
     const run: SubagentRun = {
       agentId: a.id,
       label: a.meta.description ?? title,

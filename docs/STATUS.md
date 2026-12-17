@@ -12,11 +12,12 @@ Last updated: 2026-12-17
 - Spike #5, redaction: secrets, emails and home folders are removed, with a list of findings for the preview. Checked against gitleaks' own rules on real sessions. See `docs/spikes/redaction.md`.
 - **All four risk spikes are done. None of them shows a reason to stop.**
 - Session list (#6): `flightreel` starts a local server, opens the browser and lists every session with date, active time, tokens, estimated cost, lines and files changed, commands and errors. Filter by project, agent and text; sort by any column; dark and light theme; loading, empty, error, damaged-log and server-stopped states. Screenshots in `docs/screenshots/` (made-up sessions; redo with `pnpm build && node e2e/screenshots.ts`).
+- Timeline (#7): open a session and see every step: prompts, messages (Markdown), thinking, commands with output, edits as coloured diffs, failures in red, pauses, tokens and cost per step. Filters, search with marks, links to single steps, keyboard (`j`, `k`, arrows, Enter, `/`). Subagents open in place and are read only then. All 104 real sessions open (88,835 steps, no error, half of them within 0.14 s, the largest in 4.6 s).
 - Cost estimates: API list prices read on 2026-12-17, worked out per response. On the same token counts they equal Claude Code's own cost for all 58 records that can be compared (`tests/local/cost-real.test.ts`). A model without a known price shows "Unknown", never a guess.
 - Local server: answers only to its own address, refuses requests from other websites, and the page can load or contact nothing else.
 
 ## Not done
-- Everything else in the v1 milestone. Next: timeline (#7).
+- Everything else in the v1 milestone. Next: replay and file tree (#8).
 - The session list was checked in the installed Chrome at 1440, 1024 and 390 px with a clean console, but through Playwright. Claude in Chrome could not open local addresses on 2026-12-17 (the tab shows an error page and never contacts the server).
 
 ## Risks

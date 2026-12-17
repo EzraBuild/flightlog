@@ -2,10 +2,11 @@
  * A home folder with believable, made-up agent logs: for browser tests, screenshots
  * and trying the viewer without showing real sessions. Always writes the same files.
  *
- * Run by Node directly (see e2e/server.ts), so it imports nothing from the project.
+ * Run by Node directly (see e2e/server.ts), so it imports nothing from src.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+import { featuredSession } from './featured-session.ts';
 
 export const DEMO_USER_HOME = '/home/dev';
 
@@ -64,6 +65,8 @@ const FILES: Record<string, string[]> = {
 
 interface Spec {
   project: string;
+  /** Written out by hand instead of generated. */
+  featured?: boolean;
   agent?: 'claude' | 'codex' | 'gemini';
   model?: string;
   /** When it ended, as minutes before DEMO_NOW. */
@@ -82,6 +85,7 @@ export const DEMO_NOW = Date.parse('2026-12-17T15:20:00Z');
 const SPECS: Spec[] = [
   {
     project: 'acme-api',
+    featured: true,
     ago: 12,
     turns: 5,
     branch: 'fix/webhook-retries',
@@ -531,10 +535,19 @@ export function writeDemoHome(root: string): string[] {
         JSON.stringify(session, null, 2),
       );
     }
-    const folder = `${DEMO_USER_HOME}/${spec.project}`.replaceAll('/', '-');
-    return write(
-      path.join(home.claude, 'projects', folder, `${id(seed, 0)}.jsonl`),
-      jsonl(endAt(claudeSession(spec, seed), end)),
-    );
+    const cwd = `${DEMO_USER_HOME}/${spec.project}`;
+    const base = path.join(home.claude, 'projects', cwd.replaceAll('/', '-'), id(seed, 0));
+    if (!spec.featured) return write(`${base}.jsonl`, jsonl(endAt(claudeSession(spec, seed), end)));
+    const { main, agent, agentId, agentMeta } = featuredSession({
+      sessionId: id(seed, 0),
+      cwd,
+      branch: spec.branch!,
+      title: spec.title!,
+      prompt: spec.prompt,
+    });
+    const [mainLog, agentLog] = endAt([main, agent], end) as [object[], object[]];
+    write(path.join(base, 'subagents', `agent-${agentId}.jsonl`), jsonl(agentLog));
+    write(path.join(base, 'subagents', `agent-${agentId}.meta.json`), JSON.stringify(agentMeta));
+    return write(`${base}.jsonl`, jsonl(mainLog));
   });
 }
