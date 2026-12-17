@@ -8,6 +8,7 @@ import {
   str,
   type ParserOptions,
 } from './common.js';
+import { geminiChanges } from '../diff/extract.js';
 import { geminiToolInfo } from './tools.js';
 
 /**
@@ -212,6 +213,9 @@ export function parseGemini(text: string, opts: ParserOptions): Session {
             changes: [],
           };
           if (info.readPaths?.length) step.readPaths = info.readPaths;
+          if (step.status === 'ok' && (info.category === 'edit' || info.category === 'write')) {
+            step.changes = geminiChanges(name, tc.args, resultDisplay, b.meta.cwd);
+          }
           b.add(step);
           first ??= step;
         }

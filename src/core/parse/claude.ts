@@ -11,6 +11,7 @@ import {
   type LineParser,
   type ParserOptions,
 } from './common.js';
+import { claudeChanges } from '../diff/extract.js';
 import { claudeToolInfo } from './tools.js';
 
 /**
@@ -156,6 +157,8 @@ export class ClaudeParser implements LineParser {
   /** First step created for each assistant message id, where usage is attached. */
   private readonly usageStep = new Map<string, Step>();
   private pendingCompact: Step | null = null;
+  /** Raw inputs of edit tools until their result arrives (needed to compute diffs). */
+  private readonly rawInputs = new Map<string, unknown>();
   /** Usage seen on lines that produced no visible step (e.g. hidden thinking). */
   private readonly pendingUsage = new Map<string, Usage>();
 
@@ -436,6 +439,9 @@ export class ClaudeParser implements LineParser {
             changes: [],
           };
           if (info.readPaths?.length) step.readPaths = info.readPaths;
+          if (info.category === 'edit' || info.category === 'write') {
+            this.rawInputs.set(tu.data.id, tu.data.input);
+          }
           created.push(this.b.add(step));
           break;
         }
@@ -506,6 +512,13 @@ export class ClaudeParser implements LineParser {
       else if (step.status === 'ok') step.exitCode = 0;
     }
     if (ts !== null && step.ts !== null && ts >= step.ts) step.durationMs = ts - step.ts;
+    const rawInput = this.rawInputs.get(tr.tool_use_id);
+    this.rawInputs.delete(tr.tool_use_id);
+    // Failed or interrupted edits change nothing. Commands may still have changed files.
+    const editOk = (step.category === 'edit' || step.category === 'write') && step.status === 'ok';
+    if (editOk || (step.category === 'bash' && meta?.bashEditDiff)) {
+      step.changes = claudeChanges(step.name, rawInput, toolUseResult, this.b.meta.cwd);
+    }
     if (step.category === 'agent' && meta) {
       const agentId = str(meta.agentId);
       if (agentId) step.subagent = { agentId, label: step.title, steps: [] };
