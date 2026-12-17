@@ -28,3 +28,30 @@ Decisions:
 - **Working time** (`activeMs`) is tool run time plus gaps of up to 5 minutes. Waiting for an answer from the user does not count.
 
 Run it: `pnpm build && pnpm perf`. CI runs it on every PR.
+
+## Opening a session
+
+Only the main log is read when a session opens. Each subagent is listed with its label and read when it is expanded (`OpenSession`).
+
+| Real session | Open | Read everything |
+|---|---|---|
+| 20 MB main log, 5.3 GB in 612 subagents | 0.19 s | 33 s |
+| 418 MB main log (largest) | 2.4 s | 2.9 s |
+
+- Opening on demand and then expanding everything gives exactly the same steps as a full read, for all 103 real sessions (`tests/local/open-real.test.ts`).
+- Sessions from older Claude Code versions have no subagent metadata, so their parents are unknown until everything is read. Those are read in full.
+- A 418 MB main log still takes over 2 s: the session page needs a loading state with progress (#7).
+
+## Scrolling 10,000 steps
+
+Budget: 60 fps. Measured in Chrome with the real parser, the real list component and generated steps (diffs, command output, text).
+
+| | Average fps | 95% of frames under | Slowest frame |
+|---|---|---|---|
+| Reading speed (40 px per frame) | 142 | 7 ms | 14 ms |
+| Fast (400 px per frame) | 109 | 14 ms | 21 ms |
+| Dragging the scrollbar (6,000 px per frame) | 101 | 14 ms | 21 ms |
+
+At most 19 rows exist in the page at once. The screen runs above 60 Hz, so anything under 16.7 ms is within budget. This is a fast desktop with a plain prototype: syntax highlighting (#7) will add work per row, and the same test will catch it if it costs too much.
+
+Run it: `pnpm perf:scroll` (`PW_CHANNEL=chrome` uses the installed Chrome). CI runs it with a looser limit, because shared machines are noisy.

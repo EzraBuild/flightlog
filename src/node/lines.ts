@@ -21,8 +21,14 @@ export interface ReadResult {
  * it may be the line the agent is writing right now, and a parse failure
  * there is reported as a corrupt line by the parser, not a crash.
  */
-export async function readLines(file: string, sink: LineSink, start = 0): Promise<ReadResult> {
-  const stream = createReadStream(file, { start, highWaterMark: 1 << 20 });
+export async function readLines(
+  file: string,
+  sink: LineSink,
+  start = 0,
+  maxBytes = Infinity,
+): Promise<ReadResult> {
+  const end = start + maxBytes - 1; // inclusive
+  const stream = createReadStream(file, { start, end, highWaterMark: 1 << 20 });
   let pending: Buffer[] = [];
   let lineNo = 0;
   let consumed = start;

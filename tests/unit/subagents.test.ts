@@ -4,7 +4,9 @@ import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Session, Step, ToolStep } from '../../src/core/model';
 import { loadSession } from '../../src/node/load';
+import { OpenSession } from '../../src/node/open';
 import { mapLimit } from '../../src/node/subagents';
+import { expandAll } from '../support/expand';
 
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'flightlog-sub-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
@@ -46,7 +48,17 @@ async function load(main: object[], agents: Agents): Promise<Session> {
     writeFileSync(path.join(dir, `agent-${id}.jsonl`), jsonl(a.records));
     if (a.meta) writeFileSync(path.join(dir, `agent-${id}.meta.json`), JSON.stringify(a.meta));
   }
-  return loadSession({ agent: 'claude-code', file });
+  const full = await loadSession({ agent: 'claude-code', file });
+  // Opening on demand and expanding everything must always give the same steps.
+  const open = await OpenSession.open({
+    agent: 'claude-code',
+    file,
+    size: 1,
+    mtimeMs: 1,
+    idHint: full.meta.sessionId,
+  });
+  expect(await expandAll(open)).toEqual(full.steps);
+  return full;
 }
 
 const tools = (steps: Step[]) => steps.filter((s): s is ToolStep => s.kind === 'tool');
@@ -119,6 +131,16 @@ describe('Claude Code subagents', () => {
     expect(output(s)).toBe(300);
   });
 
+  it('does not nest a fork inside itself when its log starts with its own launch', async () => {
+    const launch = [call('b1', 't1', 'Agent', { description: 'fork' }), started('b2', 't1', 'f1')];
+    const s = await load([call('m1', 't0', 'Bash', { command: 'main' })], {
+      f1: { records: launch, meta: { toolUseId: 't1', isFork: true, spawnDepth: 1 } },
+    });
+    const runs = tools(s.steps).flatMap((t) => (t.subagent ? [t.subagent] : []));
+    expect(runs).toMatchObject([{ agentId: 'f1', link: 'unmatched' }]);
+    expect(flat(s.steps)).toHaveLength(3);
+  });
+
   it('survives agents that point at each other', async () => {
     const s = await load([call('m1', 't1', 'Bash', { command: 'main' })], {
       a1: { records: [call('b1', 'x1', 'Agent', {}), started('b2', 'x1', 'a2')] },
@@ -136,6 +158,41 @@ describe('Claude Code subagents', () => {
       {},
     );
     expect(s.warnings.notes).toEqual(['1 subagent transcript is missing on disk.']);
+  });
+});
+
+describe('OpenSession', () => {
+  const meta = (toolUseId: string, spawnDepth: number, parentAgentId?: string) => ({
+    toolUseId,
+    spawnDepth,
+    ...(parentAgentId ? { parentAgentId } : {}),
+  });
+  const write = (agents: Agents, main: object[]) => load(main, agents);
+
+  it('reads a subagent only when it is asked for', async () => {
+    const main = [call('m1', 't1', 'Agent', { description: 'outer' }), started('m2', 't1', 'a1')];
+    const full = await write(
+      {
+        a1: {
+          records: [call('b1', 't2', 'Agent', { description: 'inner' }), started('b2', 't2', 'a2')],
+          meta: meta('t1', 1),
+        },
+        a2: { records: [call('c1', 't3', 'Bash', { command: 'deep' })], meta: meta('t2', 2, 'a1') },
+      },
+      main,
+    );
+    const open = await OpenSession.open({
+      agent: 'claude-code',
+      file: full.meta.file,
+      size: 1,
+      mtimeMs: 1,
+      idHint: 's',
+    });
+    const outer = tools(open.session.steps)[0]!.subagent!;
+    expect(outer).toMatchObject({ agentId: 'a1', unloaded: true, steps: [] });
+    const inner = tools(await open.subagentSteps('a1'))[0]!.subagent!;
+    expect(inner).toMatchObject({ agentId: 'a2', unloaded: true, steps: [] });
+    await expect(open.subagentSteps('nope')).rejects.toThrow('No subagent nope');
   });
 });
 
