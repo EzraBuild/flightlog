@@ -169,6 +169,8 @@ export class CodexParser implements LineParser {
   private sinceTokens: Step[] = [];
   private readonly recentPrompts: string[] = [];
   private legacy = false;
+  /** Encrypted reasoning was seen since the last token event. */
+  private hiddenReasoning = false;
   /** apply_patch bodies until their result arrives. */
   private readonly patches = new Map<string, { patch: string; cwd: string | null }>();
 
@@ -319,7 +321,10 @@ export class CodexParser implements LineParser {
           : '';
         if (summary.trim())
           this.modelStep({ kind: 'thinking', id: this.b.nextId(), ts, text: clip(summary) });
-        else this.b.skip('reasoning:hidden');
+        else {
+          this.b.skip('reasoning:hidden');
+          this.hiddenReasoning = true;
+        }
         return;
       }
       case 'function_call':
@@ -426,7 +431,7 @@ export class CodexParser implements LineParser {
         return this.prompt(str(p.message) ?? '', images, ts);
       }
       case 'token_count':
-        return this.tokens(p);
+        return this.tokens(p, ts);
       case 'exec_command_end': {
         const step = this.b.tool(str(p.call_id) ?? '');
         const exit = num(p.exit_code);
@@ -495,7 +500,7 @@ export class CodexParser implements LineParser {
     }
   }
 
-  private tokens(p: Record<string, unknown>): void {
+  private tokens(p: Record<string, unknown>, ts: number | null): void {
     const info = isRecord(p.info) ? p.info : undefined;
     if (!info) return;
     const total = TokenUsage.safeParse(info.total_token_usage);
@@ -516,10 +521,15 @@ export class CodexParser implements LineParser {
     }
     if (!delta) return;
     const usage = toUsage(delta);
+    const onlyHidden = this.sinceTokens.length === 0 && this.hiddenReasoning;
     const target =
       this.sinceTokens[0] ??
-      this.b.steps.findLast((s) => s.kind !== 'prompt' && s.kind !== 'system');
+      (onlyHidden
+        ? undefined
+        : this.b.steps.findLast((s) => s.kind !== 'prompt' && s.kind !== 'system'));
     if (target) target.usage = target.usage ? addUsage(target.usage, usage) : usage;
+    else this.b.addHidden(usage, ts, this.model);
+    this.hiddenReasoning = false;
     this.sinceTokens = [];
   }
 

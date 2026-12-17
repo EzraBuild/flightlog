@@ -219,7 +219,11 @@ export function parseGemini(text: string, opts: ParserOptions): Session {
           b.add(step);
           first ??= step;
         }
-        if (isRecord(m.tokens) && first) first.usage = toUsage(m.tokens);
+        if (isRecord(m.tokens)) {
+          const usage = toUsage(m.tokens);
+          if (first) first.usage = usage;
+          else b.addHidden(usage, ts, model);
+        }
         break;
       }
       case 'info':

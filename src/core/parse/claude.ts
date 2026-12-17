@@ -161,8 +161,11 @@ export class ClaudeParser implements LineParser {
   private pendingCompact: Step | null = null;
   /** Raw inputs of edit tools until their result arrives (needed to compute diffs). */
   private readonly rawInputs = new Map<string, unknown>();
-  /** Usage seen on lines that produced no visible step (e.g. hidden thinking). */
-  private readonly pendingUsage = new Map<string, Usage>();
+  /** Usage of responses with no visible step so far (e.g. hidden thinking), and where they happened. */
+  private readonly pendingUsage = new Map<
+    string,
+    { usage: Usage; ts: number | null; model: string | undefined; at: number }
+  >();
   /** Records this transcript owns, for de-duplicating the subagents it starts. */
   readonly seen: SeenRecords = emptySeen();
   private readonly inherited: SeenRecords | undefined;
@@ -489,15 +492,20 @@ export class ClaudeParser implements LineParser {
         this.usageStep.set(msgId, target);
       }
       if (target) target.usage = usage;
-      else this.pendingUsage.set(msgId, usage);
+      else {
+        const first = this.pendingUsage.get(msgId);
+        this.pendingUsage.set(msgId, {
+          usage,
+          ts: first?.ts ?? ts,
+          model,
+          at: first?.at ?? this.b.steps.length,
+        });
+      }
     } else if (usage && created[0]) {
       created[0].usage = usage;
     }
-    if (msgId && created[0] && this.pendingUsage.has(msgId) && !this.usageStep.has(msgId)) {
-      created[0].usage = this.pendingUsage.get(msgId);
-      this.usageStep.set(msgId, created[0]);
-      this.pendingUsage.delete(msgId);
-    }
+    // The response got a visible step after all: that step carries its usage.
+    if (msgId && this.usageStep.has(msgId)) this.pendingUsage.delete(msgId);
   }
 
   private unknownBlock(block: Record<string, unknown>, ts: number | null): Step {
@@ -597,6 +605,10 @@ export class ClaudeParser implements LineParser {
   }
 
   finish(): Session {
+    // Insert from the end so earlier positions stay valid.
+    const hidden = [...this.pendingUsage.values()].reverse();
+    for (const h of hidden) this.b.addHidden(h.usage, h.ts, h.model, h.at);
+    this.pendingUsage.clear();
     return this.b.finish();
   }
 }

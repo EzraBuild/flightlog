@@ -127,8 +127,29 @@ describe.skipIf(!enabled)('recount from raw logs', () => {
     }
     const out = process.env.FLIGHTLOG_REPORT;
     if (out) writeFileSync(out, JSON.stringify({ sessions, unmatched, total, off }, null, 1));
-    // Output tokens are reported but not asserted until #19 is fixed.
-    const wrong = off.filter((o) => Object.keys(o).some((k) => k !== 'mb' && k !== 'outputTokens'));
-    expect(wrong).toEqual([]);
+    expect(off).toEqual([]);
+  });
+
+  it('matches the token totals Codex records', { timeout: 10 * 60_000 }, async () => {
+    const off: object[] = [];
+    let sessions = 0;
+    for (const f of await discoverSessions()) {
+      if (f.agent !== 'codex') continue;
+      let raw = 0;
+      for await (const line of lines(f.file)) {
+        if (!line.includes('"token_count"')) continue;
+        const info = JSON.parse(line).payload?.info;
+        // Totals are cumulative: the largest one is the session total.
+        raw = Math.max(raw, info?.total_token_usage?.output_tokens ?? 0);
+      }
+      const s = await loadSession({ agent: f.agent, file: f.file, idHint: f.idHint });
+      const zero = { agents: 0, tools: 0, added: 0, removed: 0, outputTokens: 0 };
+      const ours = ourCounts(s.steps, zero).outputTokens;
+      sessions++;
+      if (ours !== raw) off.push({ raw, ours });
+    }
+    const out = process.env.FLIGHTLOG_REPORT;
+    if (out) writeFileSync(`${out}.codex.json`, JSON.stringify({ sessions, off }));
+    expect(off).toEqual([]);
   });
 });
