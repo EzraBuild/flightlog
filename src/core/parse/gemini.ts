@@ -9,6 +9,7 @@ import {
   type ParserOptions,
 } from './common.js';
 import { geminiChanges } from '../diff/extract.js';
+import { priced } from '../pricing.js';
 import { geminiToolInfo } from './tools.js';
 
 /**
@@ -220,7 +221,7 @@ export function parseGemini(text: string, opts: ParserOptions): Session {
           first ??= step;
         }
         if (isRecord(m.tokens)) {
-          const usage = toUsage(m.tokens);
+          const usage = priced(toUsage(m.tokens), { model, ts });
           if (first) first.usage = usage;
           else b.addHidden(usage, ts, model);
         }

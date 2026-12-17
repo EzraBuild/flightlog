@@ -20,6 +20,7 @@ import {
   type ParserOptions,
 } from './common.js';
 import { parseApplyPatch } from '../diff/extract.js';
+import { priced } from '../pricing.js';
 import { codexToolInfo, commandText } from './tools.js';
 
 /**
@@ -524,7 +525,7 @@ export class CodexParser implements LineParser {
       delta = last.data;
     }
     if (!delta) return;
-    const usage = toUsage(delta);
+    const usage = priced(toUsage(delta), { model: this.model, ts });
     const onlyHidden = this.sinceTokens.length === 0 && this.hiddenReasoning;
     const target =
       this.sinceTokens[0] ??

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, type Dirent } from 'node:fs';
 import { readdir, stat } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -31,13 +31,27 @@ export function agentRoots(env: NodeJS.ProcessEnv = process.env, home = os.homed
   };
 }
 
-async function entries(dir: string) {
-  try {
-    return await readdir(dir, { withFileTypes: true });
-  } catch {
-    return [];
-  }
+/** A folder that exists but could not be read. */
+export interface FolderProblem {
+  agent: AgentKind;
+  dir: string;
+  message: string;
 }
+
+type List = (dir: string) => Promise<Dirent[]>;
+
+/** Lists folders. A missing folder is empty; an unreadable one is reported. */
+const lister =
+  (agent: AgentKind, onProblem?: (p: FolderProblem) => void): List =>
+  async (dir) => {
+    try {
+      return await readdir(dir, { withFileTypes: true });
+    } catch (err) {
+      const { code, message } = err as NodeJS.ErrnoException;
+      if (code !== 'ENOENT') onProblem?.({ agent, dir, message });
+      return [];
+    }
+  };
 
 async function fileInfo(
   agent: AgentKind,
@@ -54,7 +68,7 @@ async function fileInfo(
 }
 
 /** Claude Code: <root>/<project>/<session>.jsonl (subagents live in <session>/subagents/). */
-async function claudeFiles(root: string): Promise<SessionFile[]> {
+async function claudeFiles(root: string, entries: List): Promise<SessionFile[]> {
   const out: Promise<SessionFile | null>[] = [];
   for (const proj of await entries(root)) {
     if (!proj.isDirectory()) continue;
@@ -71,7 +85,7 @@ async function claudeFiles(root: string): Promise<SessionFile[]> {
 }
 
 /** Codex: <root>/YYYY/MM/DD/rollout-<time>-<uuid>.jsonl */
-async function codexFiles(root: string): Promise<SessionFile[]> {
+async function codexFiles(root: string, entries: List): Promise<SessionFile[]> {
   const out: Promise<SessionFile | null>[] = [];
   const walk = async (dir: string, depth: number) => {
     for (const e of await entries(dir)) {
@@ -90,7 +104,7 @@ async function codexFiles(root: string): Promise<SessionFile[]> {
 }
 
 /** Gemini CLI: <root>/<project>/chats/session-*.json[l] (subagents in chats/<parent>/). */
-async function geminiFiles(root: string): Promise<SessionFile[]> {
+async function geminiFiles(root: string, entries: List): Promise<SessionFile[]> {
   const out: Promise<SessionFile | null>[] = [];
   for (const proj of await entries(root)) {
     if (!proj.isDirectory()) continue;
@@ -104,11 +118,14 @@ async function geminiFiles(root: string): Promise<SessionFile[]> {
   return (await Promise.all(out)).filter((f): f is SessionFile => f !== null);
 }
 
-export async function discoverSessions(roots: AgentRoots = agentRoots()): Promise<SessionFile[]> {
+export async function discoverSessions(
+  roots: AgentRoots = agentRoots(),
+  onProblem?: (p: FolderProblem) => void,
+): Promise<SessionFile[]> {
   const [c, x, g] = await Promise.all([
-    claudeFiles(roots.claude),
-    codexFiles(roots.codex),
-    geminiFiles(roots.gemini),
+    claudeFiles(roots.claude, lister('claude-code', onProblem)),
+    codexFiles(roots.codex, lister('codex', onProblem)),
+    geminiFiles(roots.gemini, lister('gemini', onProblem)),
   ]);
   return [...c, ...x, ...g].sort((a, b) => b.mtimeMs - a.mtimeMs);
 }

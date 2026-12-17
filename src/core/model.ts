@@ -22,6 +22,10 @@ export interface Usage {
   cacheWrite1h: number;
   /** Reasoning/thinking tokens, already included in `output`. Informational. */
   reasoning: number;
+  /** Estimated cost at API list prices, without the `unpriced` tokens. */
+  costUsd: number;
+  /** Tokens of models whose price is not known. */
+  unpriced: number;
 }
 
 export const emptyUsage = (): Usage => ({
@@ -31,6 +35,8 @@ export const emptyUsage = (): Usage => ({
   cacheWrite5m: 0,
   cacheWrite1h: 0,
   reasoning: 0,
+  costUsd: 0,
+  unpriced: 0,
 });
 
 export function addUsage(a: Usage, b: Usage): Usage {
@@ -41,6 +47,8 @@ export function addUsage(a: Usage, b: Usage): Usage {
     cacheWrite5m: a.cacheWrite5m + b.cacheWrite5m,
     cacheWrite1h: a.cacheWrite1h + b.cacheWrite1h,
     reasoning: a.reasoning + b.reasoning,
+    costUsd: a.costUsd + b.costUsd,
+    unpriced: a.unpriced + b.unpriced,
   };
 }
 
@@ -102,8 +110,6 @@ interface StepBase {
   model?: string;
   /** Usage of the model response this step started. */
   usage?: Usage;
-  /** Estimated cost in USD of `usage`, when the model price is known. */
-  costUsd?: number;
 }
 
 export interface PromptStep extends StepBase {

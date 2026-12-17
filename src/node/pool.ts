@@ -5,7 +5,8 @@ import type { SessionFile } from './discover.js';
 import { scanSession, type SessionSummary } from './scan.js';
 import { mapLimit } from './subagents.js';
 
-export type ScanResult = { summary: SessionSummary } | { error: string };
+/** `ms` is how long the read took. */
+export type ScanResult = ({ summary: SessionSummary } | { error: string }) & { ms: number };
 export interface ScanReply {
   id: number;
   result: ScanResult;
@@ -15,10 +16,12 @@ export interface ScanReply {
 const defaultSize = () => Math.max(1, Math.min(8, os.availableParallelism() - 1));
 
 export async function scanOne(f: SessionFile): Promise<ScanResult> {
+  const start = performance.now();
+  const ms = () => performance.now() - start;
   try {
-    return { summary: await scanSession(f) };
+    return { summary: await scanSession(f), ms: ms() };
   } catch (err) {
-    return { error: (err as Error).message };
+    return { error: (err as Error).message, ms: ms() };
   }
 }
 
@@ -49,9 +52,9 @@ export async function scanAll(
         // Remove only our own listeners: removeAllListeners() would also drop the
         // ones Node uses to deliver messages, and the next reply would never arrive.
         const onMessage = (m: ScanReply) => done(m.result, false);
-        const onError = (err: Error) => done({ error: err.message }, true);
+        const onError = (err: Error) => done({ error: err.message, ms: 0 }, true);
         const onExit = (code: number) =>
-          done({ error: `Reader stopped (exit code ${code})` }, true);
+          done({ error: `Reader stopped (exit code ${code})`, ms: 0 }, true);
         const done = (r: ScanResult, dead: boolean) => {
           w.off('message', onMessage).off('error', onError).off('exit', onExit);
           if (dead) worker = null;

@@ -86,6 +86,39 @@ describe('SessionIndex', () => {
     }
   });
 
+  it('picks up new, changed and deleted sessions while it runs', async () => {
+    const index = make();
+    const [first, second] = await index.open();
+    await index.refresh();
+    const before = index.revision;
+    await index.open();
+    expect(index.revision).toBe(before); // Nothing happened, nothing to send.
+
+    rmSync(first!.file.file);
+    appendFileSync(second!.file.file, toJsonl(syntheticRecords(901, 10)));
+    writeSessions(path.join(claude), 4, (i) => (i === 3 ? 20 : 120)); // Writes 0 to 2 again.
+    rmSync(first!.file.file);
+    await index.open();
+    expect(index.entries.has(first!.file.file)).toBe(false);
+    expect(index.entries.size).toBe(3);
+    expect(index.revision).toBeGreaterThan(before);
+  });
+
+  it('does not read a session in use again and again', async () => {
+    const read: string[] = [];
+    const index = make((e) => e.state === 'ready' && read.push(e.file.file));
+    const [first] = await index.open();
+    await index.refresh();
+    expect(read).toHaveLength(3);
+    appendFileSync(first!.file.file, toJsonl(syntheticRecords(902, 10)));
+    await index.open();
+    await index.refresh();
+    // Its old totals stay, marked stale, until it is due again.
+    expect(read).toHaveLength(3);
+    expect(index.entries.get(first!.file.file)).toMatchObject({ state: 'stale' });
+    expect(index.entries.get(first!.file.file)!.summary).not.toBeNull();
+  });
+
   it('still works when the cache cannot be written', async () => {
     writeFileSync(home, 'a file where the folder should be');
     const index = make();
@@ -126,7 +159,7 @@ describe('scanAll with workers', () => {
     await scanAll(files, (_, r) => results.push(r), { workerFile, size: 1 });
     expect(results).toEqual([
       { summary: { id: 0 } },
-      { error: 'Reader stopped (exit code 3)' },
+      { error: 'Reader stopped (exit code 3)', ms: 0 },
       { summary: { id: 2 } },
     ]);
   });

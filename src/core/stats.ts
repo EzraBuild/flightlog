@@ -1,4 +1,4 @@
-import { addUsage, type Step, type ToolStep, type Usage } from './model.js';
+import { addUsage, emptyUsage, type Step, type ToolStep, type Usage } from './model.js';
 
 /** Totals for a list of steps. Stats of several transcripts can be merged. */
 export interface Stats {
@@ -24,8 +24,9 @@ export const emptyStats = (): Stats => ({
   commands: 0,
   commandsFailed: 0,
   errors: 0,
-  files: {},
-  usage: {},
+  // No prototype: keys come from logs, and one could be called `constructor`.
+  files: Object.create(null) as Stats['files'],
+  usage: Object.create(null) as Stats['usage'],
   activeMs: 0,
 });
 
@@ -113,6 +114,10 @@ export function mergeSubagent(into: Stats, sub: Stats): void {
     into.usage[model] = prev ? addUsage(prev, u) : u;
   }
 }
+
+/** Usage of all models together. */
+export const usageTotal = (stats: Stats): Usage =>
+  Object.values(stats.usage).reduce(addUsage, emptyUsage());
 
 export function lineTotals(stats: Stats): { added: number; removed: number } {
   let added = 0;
