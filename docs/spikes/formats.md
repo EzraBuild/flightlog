@@ -1,6 +1,6 @@
 # Spike: parsing real agent sessions
 
-Issues #2 and #17. Updated 2026-12-17.
+Issues #2, #17 and #19. Updated 2026-12-17.
 
 ## Result
 
@@ -21,9 +21,11 @@ The idea works. Every real session on the dev machine parses without a crash:
 | | Raw logs | Flightlog |
 |---|---|---|
 | Subagent transcripts | 892 | 892 |
-| Tool calls | 91,794 | 91,794 |
+| Tool calls | 91,812 | 91,812 |
 | Lines added / removed by edit tools | 672,438 / 33,999 | 672,438 / 33,999 |
-| Output tokens | 71,721,916 | 71,592,668 (#19: thinking-only responses are missed) |
+| Output tokens | 71,749,954 | 71,749,954 |
+
+All 13 Codex sessions match the token totals Codex records itself.
 
 The first version of this spike reported success while dropping 543 nested and unreferenced subagent transcripts. "No crashes" did not catch that; the recount did.
 
@@ -46,7 +48,7 @@ Sources: https://code.claude.com/docs/en/claude-directory, https://code.claude.c
 **Claude Code**
 - One record per line. Conversation records (`user`, `assistant`, `system`) have a `uuid`. About 25 other record types are sidecar metadata (`api-request-blob`, `file-history-snapshot`, `queue-operation`, ...). We skip them by reading the first bytes of the line, without decoding or parsing; that skips about 1 GB of the 2.9 GB.
 - Assistant responses are streamed as **one line per content block**, all with the same `message.id` and a repeated, growing `usage`. Usage is de-duplicated by message id (last value wins). Counting per line would over-count tokens.
-- Recent models omit thinking text (`thinking: ""` with a signature). Those blocks are hidden.
+- Recent models omit thinking text (`thinking: ""` with a signature). Those blocks are hidden. A response with nothing else still used tokens (one real case: 128,000), so it gets a "hidden thinking" step.
 - Tool results carry a structured `toolUseResult`: Edit/Write include `structuredPatch` and the original file; Bash includes stdout/stderr and sometimes `bashEditDiff` (files changed by the command). Spike #3 uses these.
 - Titles: `custom-title` > `ai-title` > first prompt. `cost-state` records Claude Code's own cost. `pr-link` records PRs.
 - Prompts contain harness text (`<system-reminder>`, slash command tags, `<local-command-stdout>`); we strip or reformat it.

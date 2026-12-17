@@ -122,6 +122,8 @@ export interface MessageStep extends StepBase {
 export interface ThinkingStep extends StepBase {
   kind: 'thinking';
   text: Clipped;
+  /** The log has no text for this thinking, only its token usage. */
+  hidden?: boolean;
 }
 
 export interface ToolStep extends StepBase {

@@ -8,6 +8,7 @@ import {
   type SessionMeta,
   type Step,
   type ToolStep,
+  type Usage,
 } from '../model.js';
 
 /** A parser that is fed one log line at a time, so huge files never sit in memory. */
@@ -129,6 +130,23 @@ export class SessionBuilder {
     this.steps.push(step);
     if (step.kind === 'tool') this.toolsById.set(step.toolId, step);
     return step;
+  }
+
+  /**
+   * Add a step for a response with usage but nothing visible, so its tokens are
+   * counted and shown. `at` is the position in `steps`; default is the end.
+   */
+  addHidden(
+    usage: Usage,
+    ts: number | null,
+    model: string | undefined,
+    at = this.steps.length,
+  ): void {
+    const step: Step = { kind: 'thinking', id: this.nextId('h'), ts, text: { text: '' }, usage };
+    step.hidden = true;
+    if (model) step.model = model;
+    if (this.opts.agentId) step.agentId = this.opts.agentId;
+    this.steps.splice(at, 0, step);
   }
 
   tool(id: string): ToolStep | undefined {
