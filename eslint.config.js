@@ -19,7 +19,7 @@ export default defineConfig([
     },
   },
   {
-    files: ['src/viewer/**/*.{ts,tsx}'],
+    files: ['src/viewer/**/*.{js,ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended],
     languageOptions: { globals: { ...globals.browser } },
     // Only relevant with the React Compiler, which we do not use (TanStack Virtual trips it).

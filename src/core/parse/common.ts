@@ -40,6 +40,8 @@ export interface ParserOptions {
   file: string;
   /** Session id to use when the log does not contain one (e.g. from the file name). */
   fallbackSessionId?: string;
+  /** Project folder, for agents that keep it outside the log (Gemini CLI). */
+  cwd?: string;
   /** Marks every step as coming from this subagent. */
   agentId?: string;
   /**

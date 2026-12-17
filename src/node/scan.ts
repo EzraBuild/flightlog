@@ -1,10 +1,10 @@
-import { open, readFile, stat } from 'node:fs/promises';
+import { open, stat } from 'node:fs/promises';
 import { totalTokens, type AgentKind, type Session, type SessionMeta } from '../core/model.js';
 import { ClaudeParser } from '../core/parse/claude.js';
 import { CodexParser } from '../core/parse/codex.js';
-import { parseGemini } from '../core/parse/gemini.js';
-import { computeStats, lineTotals, mergeSubagent, type Stats } from '../core/stats.js';
+import { computeStats, lineTotals, mergeSubagent, usageTotal, type Stats } from '../core/stats.js';
 import type { SessionFile } from './discover.js';
+import { readGemini } from './gemini.js';
 import { readLines } from './lines.js';
 import { listSubagents, mapLimit, readSubagents } from './subagents.js';
 
@@ -17,6 +17,9 @@ export interface AgentSummary {
   added: number;
   removed: number;
   tokens: number;
+  costUsd: number;
+  /** Tokens of models whose price is not known. */
+  unpriced: number;
 }
 
 export type SummaryMeta = Omit<SessionMeta, 'file' | 'id' | 'agent'>;
@@ -73,8 +76,7 @@ const newParser = (agent: AgentKind, file: string, idHint: string) => {
  */
 export async function scanSession(f: SessionFile): Promise<SessionSummary> {
   if (f.agent === 'gemini') {
-    const text = await readFile(f.file, 'utf8');
-    return summary(parseGemini(text, { file: f.file, fallbackSessionId: f.idHint }));
+    return summary(await readGemini(f.file, f.idHint));
   }
   const parser = newParser(f.agent, f.file, f.idHint);
   await readLines(f.file, parser);
@@ -83,14 +85,16 @@ export async function scanSession(f: SessionFile): Promise<SessionSummary> {
   const errors = await readSubagents(f.file, parser.seen, ({ id, session }) => {
     const stats = computeStats(session.steps);
     mergeSubagent(out.stats, stats);
-    const usage = Object.values(stats.usage);
+    const usage = usageTotal(stats);
     out.subagents[id] = {
       steps: stats.steps,
       toolCalls: stats.toolCalls,
       errors: stats.errors,
       files: Object.keys(stats.files).length,
       ...lineTotals(stats),
-      tokens: usage.reduce((n, u) => n + totalTokens(u), 0),
+      tokens: totalTokens(usage),
+      costUsd: usage.costUsd,
+      unpriced: usage.unpriced,
     };
     for (const m of session.meta.models) if (!out.meta.models.includes(m)) out.meta.models.push(m);
     for (const c of session.meta.cwds) if (!out.meta.cwds.includes(c)) out.meta.cwds.push(c);

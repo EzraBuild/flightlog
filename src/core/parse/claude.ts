@@ -14,6 +14,7 @@ import {
   type SeenRecords,
 } from './common.js';
 import { claudeChanges } from '../diff/extract.js';
+import { priced } from '../pricing.js';
 import { claudeToolInfo } from './tools.js';
 
 /**
@@ -95,6 +96,7 @@ const UsageSchema = z.object({
     })
     .nullish(),
   output_tokens_details: z.object({ thinking_tokens: z.number().optional() }).nullish(),
+  speed: z.string().nullish(),
 });
 
 const Block = z.object({ type: z.string() }).loose();
@@ -389,7 +391,10 @@ export class ClaudeParser implements LineParser {
     if (msgId) this.seen.messageIds.add(msgId);
     // A response the parent already counted: show new blocks, don't bill it again.
     const billed = msgId !== undefined && this.inherited?.messageIds.has(msgId) === true;
-    const usage = m.usage && !billed ? toUsage(m.usage) : undefined;
+    const usage =
+      m.usage && !billed
+        ? priced(toUsage(m.usage), { model, ts, fast: m.usage.speed === 'fast' })
+        : undefined;
 
     if (rec.isApiErrorMessage) {
       const text = Array.isArray(m.content)

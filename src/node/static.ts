@@ -30,7 +30,10 @@ export function serveStatic(root: string, urlPath: string, res: ServerResponse):
     res.writeHead(200, {
       'content-type': TYPES[path.extname(file).toLowerCase()] ?? 'application/octet-stream',
       'content-length': st.size,
-      'cache-control': rel === '/index.html' ? 'no-cache' : 'public, max-age=31536000, immutable',
+      // Only files under /assets/ have a content hash in their name.
+      'cache-control': rel.startsWith('/assets/')
+        ? 'public, max-age=31536000, immutable'
+        : 'no-cache',
     });
     createReadStream(file).pipe(res);
     return true;

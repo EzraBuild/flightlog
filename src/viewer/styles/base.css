@@ -1,0 +1,226 @@
+/* Upright weights only: the viewer uses no italics. */
+@import '@fontsource-variable/geist/wght.css';
+@import '@fontsource-variable/geist-mono/wght.css';
+
+:root {
+  color-scheme: dark light;
+  --bg: light-dark(#fff, #050505);
+  --raised: light-dark(#f6f6f6, #0e0e0e);
+  --text: light-dark(#0a0a0a, #fff);
+  --dim: light-dark(#525252, #a3a3a3);
+  --faint: light-dark(#6b6b6b, #868686);
+  --line: light-dark(#e2e2e2, #1f1f1f);
+  --line-strong: light-dark(#b8b8b8, #444);
+  --accent: light-dark(#b84a00, #ff7a1a);
+  --good: light-dark(#1a7f37, #4ac26b);
+  --bad: light-dark(#c81e3a, #ff6b78);
+  --sans: 'Geist Variable', system-ui, sans-serif;
+  --mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --gutter: 32px;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 14px/20px var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+p,
+dl,
+dd,
+ul {
+  margin: 0;
+  padding: 0;
+}
+ul {
+  list-style: none;
+}
+button,
+input,
+select {
+  border-radius: 0;
+  color: inherit;
+  font: inherit;
+}
+button {
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+code {
+  font-family: var(--mono);
+  font-size: 0.93em;
+}
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.icon {
+  flex: none;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Small uppercase mono text: labels, column heads, section numbers. */
+.label {
+  color: var(--faint);
+  font: 450 11px/16px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+/* 01, 02, ... counting only the sections on screen. */
+.section-label::before {
+  margin-right: 10px;
+  color: var(--dim);
+  counter-increment: section;
+  content: counter(section, decimal-leading-zero);
+}
+.dim {
+  color: var(--faint);
+}
+.num {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.good {
+  color: var(--good);
+}
+.bad {
+  color: var(--bad);
+}
+
+/* The page is a drawing sheet: one column with a line on each side. */
+.frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  /* Room for the crosses that stick out of the lines on both sides. */
+  width: min(100% - 32px, 1440px);
+  margin: 0 auto;
+  border-inline: 1px solid var(--line);
+  counter-reset: section;
+}
+/* A horizontal line with a small cross where it meets the edges. */
+.rule {
+  position: relative;
+  border-top: 1px solid var(--line);
+}
+.rule::before,
+.rule::after {
+  --arm: linear-gradient(var(--line-strong), var(--line-strong));
+  position: absolute;
+  z-index: 1;
+  top: -6px;
+  width: 11px;
+  height: 11px;
+  background:
+    var(--arm) center / 11px 1px no-repeat,
+    var(--arm) center / 1px 11px no-repeat;
+  content: '';
+  pointer-events: none;
+}
+.rule::before {
+  left: -6px;
+}
+.rule::after {
+  right: -6px;
+}
+
+.topbar {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 56px;
+  padding: 0 calc(var(--gutter) - 8px) 0 var(--gutter);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 550;
+}
+.topbar-note {
+  margin-left: auto;
+}
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  color: var(--dim);
+}
+.icon-button:hover {
+  background: var(--raised);
+  color: var(--text);
+}
+.button {
+  padding: 9px 16px;
+  border: 1px solid var(--line-strong);
+  font-weight: 500;
+}
+.button:hover {
+  border-color: var(--text);
+}
+
+.notice {
+  display: flex;
+  gap: 12px;
+  padding: 12px var(--gutter);
+  border-bottom: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--dim);
+  overflow-wrap: anywhere;
+}
+.notice .icon {
+  margin-top: 3px;
+  color: var(--bad);
+}
+.notice strong {
+  color: var(--text);
+  font-weight: 550;
+}
+
+@media (width < 720px) {
+  :root {
+    --gutter: 16px;
+  }
+  .frame {
+    width: 100%;
+    border-inline: 0;
+  }
+  .rule::before,
+  .rule::after {
+    display: none;
+  }
+  .topbar-note .wide {
+    display: none;
+  }
+}
