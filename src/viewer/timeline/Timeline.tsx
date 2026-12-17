@@ -31,15 +31,18 @@ interface TimelineProps {
   current: string | null;
   onCurrent: (id: string) => void;
   actions: StepActions;
-  /** Height of the bars that stay at the top of the window. */
+  /** During a replay: the step that just happened. */
+  now: string | null;
+  /** Height of the bars that stay at the top and the bottom of the window. */
   topInset: number;
+  bottomInset: number;
   ref?: Ref<TimelineHandle>;
 }
 
 /** All steps on screen. Only the rows near the window exist in the page. */
 export function Timeline(props: TimelineProps) {
-  const { rows, levels, openRuns, runs, agents, current, onCurrent, actions, topInset, ref } =
-    props;
+  const { rows, levels, openRuns, runs, agents, current, onCurrent, actions, now, ref } = props;
+  const { topInset, bottomInset } = props;
   const list = useRef<HTMLDivElement>(null);
   const [offset, setOffset] = useState(0);
   // Where the list starts in the page. Things above it can change height.
@@ -62,6 +65,7 @@ export function Timeline(props: TimelineProps) {
     overscan: 6,
     scrollMargin: offset,
     scrollPaddingStart: topInset,
+    scrollPaddingEnd: bottomInset,
   });
 
   const toFocus = useRef<number | null>(null);
@@ -90,7 +94,8 @@ export function Timeline(props: TimelineProps) {
     [virtual, focusRow],
   );
 
-  const skimming = useSkimming();
+  // A replay scrolls by itself, and its steps must be drawn however fast it runs.
+  const skimming = useSkimming() && now === null;
   const items = virtual.getVirtualItems();
   // Tab must reach the list even when the current step is not on screen.
   const entry = items.some((i) => rows[i.index]?.step.id === current)
@@ -125,7 +130,8 @@ export function Timeline(props: TimelineProps) {
               position={item.index + 1}
               total={rows.length}
               level={levels.get(step.id) ?? 0}
-              current={step.id === current}
+              current={step.id === (now ?? current)}
+              arriving={step.id === now}
               reachable={step.id === entry}
               runOpen={sub !== undefined && openRuns.has(sub.agentId)}
               run={step.kind === 'tool' ? runOf(step, runs) : undefined}

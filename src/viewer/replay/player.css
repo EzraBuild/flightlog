@@ -1,0 +1,174 @@
+/* Stays at the bottom of the window, over the steps. */
+.player {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+  gap: 20px;
+  align-items: center;
+  height: 65px;
+  padding: 0 calc(var(--gutter) - 8px) 0 var(--gutter);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.player-buttons {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.play {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 36px;
+  margin-right: 6px;
+  background: var(--text);
+  color: var(--bg);
+}
+.play:hover {
+  background: var(--accent);
+  color: light-dark(#fff, #050505);
+}
+.player .icon-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.player-where {
+  min-width: 170px;
+  white-space: nowrap;
+}
+.player-where .clock {
+  margin-left: 14px;
+}
+.player .choice button {
+  padding: 0 9px;
+}
+
+/* Marks for steps, then a range input on top that does the real work. */
+.seek {
+  --at: 0;
+  position: relative;
+  height: 40px;
+}
+.marks {
+  position: absolute;
+  inset: 8px 0 auto;
+  width: 100%;
+  height: 24px;
+  overflow: visible;
+  border-bottom: 1px solid var(--line-strong);
+}
+.marks path {
+  stroke: var(--line-strong);
+  stroke-width: 1px;
+}
+.marks [data-kind='change'] {
+  stroke: var(--text);
+}
+.marks [data-kind='error'] {
+  stroke: var(--bad);
+  stroke-width: 2px;
+}
+.marks [data-kind='prompt'] {
+  stroke: var(--accent);
+  stroke-width: 2px;
+}
+.seek::after {
+  position: absolute;
+  top: 32px;
+  left: 0;
+  width: calc(var(--at) * 100%);
+  height: 1px;
+  background: var(--accent);
+  content: '';
+}
+.playhead {
+  position: absolute;
+  z-index: 1;
+  top: 3px;
+  left: calc(var(--at) * 100%);
+  width: 1px;
+  height: 34px;
+  background: var(--text);
+  opacity: 0;
+  pointer-events: none;
+}
+.playhead::before {
+  position: absolute;
+  top: 0;
+  left: -3px;
+  width: 7px;
+  height: 7px;
+  background: var(--text);
+  content: '';
+}
+.seek[data-on] .playhead {
+  opacity: 1;
+}
+.seek input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.seek:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+.catch-up {
+  position: sticky;
+  z-index: 2;
+  bottom: 81px;
+  justify-self: center;
+  width: max-content;
+  margin: 0 auto;
+  background: var(--bg);
+}
+
+@media (width < 1000px) {
+  .player {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 12px;
+    height: auto;
+    padding: 4px 8px 10px var(--gutter);
+  }
+  .seek {
+    grid-column: 1 / -1;
+    margin-right: 8px;
+  }
+  .player-buttons,
+  .player-where,
+  .player .speeds,
+  .player-stop {
+    grid-row: 2;
+  }
+  .player {
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+  }
+  .player-where {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .player-where .clock {
+    display: none;
+  }
+  .catch-up {
+    bottom: 112px;
+  }
+}
+@media (width < 480px) {
+  .player .choice button {
+    padding: 0 7px;
+  }
+  .times {
+    display: none;
+  }
+  .player-buttons .icon-button {
+    width: 26px;
+  }
+}

@@ -87,8 +87,15 @@
 .link:hover {
   color: var(--text);
 }
+.session {
+  display: flex;
+  flex-direction: column;
+}
+.session-columns {
+  flex: 1;
+}
 .session .steps {
-  margin-bottom: 64px;
+  margin-bottom: 40px;
 }
 .session .skeleton i:first-child {
   width: 64px;

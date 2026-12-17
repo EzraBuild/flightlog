@@ -25,6 +25,8 @@ export interface Row {
   step: Step;
   /** 0 for the session itself, 1 for its subagents, and so on. */
   depth: number;
+  /** Position of the session's own step that it is, or that it belongs to. */
+  root: number;
   /** Time since the step before it ended, when that was long enough to mention. */
   pauseMs: number;
 }
@@ -45,18 +47,20 @@ export function flatten(
   runs: ReadonlyMap<string, Run>,
   depth = 0,
   out: Row[] = [],
+  host = 0,
 ): Row[] {
   let end: number | null = null;
-  for (const step of steps) {
+  for (const [i, step] of steps.entries()) {
+    const root = depth === 0 ? i : host;
     const gap: number = step.ts !== null && end !== null ? step.ts - end : 0;
-    out.push({ step, depth, pauseMs: gap >= PAUSE_MS ? gap : 0 });
+    out.push({ step, depth, root, pauseMs: gap >= PAUSE_MS ? gap : 0 });
     if (step.ts !== null) {
       const ran = step.kind === 'tool' ? (step.durationMs ?? 0) : 0;
       end = Math.max(end ?? 0, step.ts + ran);
     }
     if (step.kind !== 'tool' || !step.subagent || !openRuns.has(step.subagent.agentId)) continue;
     const run = runOf(step, runs);
-    if (run?.state === 'ready') flatten(run.steps, openRuns, runs, depth + 1, out);
+    if (run?.state === 'ready') flatten(run.steps, openRuns, runs, depth + 1, out, root);
   }
   return out;
 }
@@ -139,6 +143,8 @@ export function matches(step: Step, pattern: RegExp): boolean {
 export interface TimelineView {
   filter: Filter;
   query: string;
+  /** Only steps that touched this file. */
+  file: string | null;
 }
 
 export function visibleRows(
@@ -146,14 +152,31 @@ export function visibleRows(
   view: TimelineView,
   agents: Record<string, AgentInfo>,
   openRuns: ReadonlySet<string>,
+  touched: (step: Step) => readonly { path: string }[] = () => [],
 ): readonly Row[] {
+  const { filter, file } = view;
   const pattern = findPattern(view.query);
-  if (view.filter === 'all' && !pattern) return rows;
+  if (filter === 'all' && !pattern && file === null) return rows;
   return rows
     .filter(
-      (r) => passes(r, view.filter, agents, openRuns) && (!pattern || matches(r.step, pattern)),
+      (r) =>
+        passes(r, filter, agents, openRuns) &&
+        (file === null || touched(r.step).some((t) => t.path === file)) &&
+        (!pattern || matches(r.step, pattern)),
     )
     .map((r) => (r.pauseMs ? { ...r, pauseMs: 0 } : r)); // The step before it is not on screen.
+}
+
+/** The rows on screen during a replay: everything up to one step of the session. */
+export function upTo(rows: readonly Row[], root: number): readonly Row[] {
+  let low = 0;
+  let high = rows.length;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (rows[mid]!.root <= root) low = mid + 1;
+    else high = mid;
+  }
+  return low === rows.length ? rows : rows.slice(0, low);
 }
 
 /** Subagents that are closed, so search does not look at their steps. */

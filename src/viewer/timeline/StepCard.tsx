@@ -404,6 +404,8 @@ export interface StepCardProps {
   total: number;
   level: Level;
   current: boolean;
+  /** It just happened in the replay. */
+  arriving: boolean;
   /** The one step that Tab goes to. The arrow keys reach the others. */
   reachable: boolean;
   runOpen: boolean;
@@ -447,6 +449,7 @@ export const StepCard = memo(function StepCard(props: StepCardProps) {
         data-kind={step.kind === 'tool' ? step.category : step.kind}
         data-failed={failed}
         data-current={current || undefined}
+        data-arriving={props.arriving || undefined}
         data-depth={depth || undefined}
         style={depth ? ({ '--depth': depth } as CSSProperties) : undefined}
         tabIndex={props.reachable ? 0 : -1}

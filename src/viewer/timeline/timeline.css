@@ -100,6 +100,18 @@ a.time:hover {
   content: '';
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  .step[data-arriving] {
+    animation: arrive 0.28s ease-out;
+  }
+  @keyframes arrive {
+    from {
+      transform: translateY(8px);
+      opacity: 0;
+    }
+  }
+}
+
 .step-head {
   display: flex;
   gap: 12px;
@@ -174,7 +186,7 @@ button.step-head:hover .expand {
 }
 
 /* Prompts start a new part of the session. */
-.step[data-kind='prompt']:not([data-depth]) {
+.step[data-kind='prompt']:not([data-depth]):not([aria-posinset='1']) {
   border-top: 1px solid var(--line);
 }
 .step[data-kind='prompt']:not([data-depth]) > .time {
