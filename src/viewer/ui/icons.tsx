@@ -52,6 +52,26 @@ export const ExpandIcon = ({ open }: { open: boolean }) => (
     <path d={open ? 'M2.5 8h11' : 'M2.5 8h11M8 2.5v11'} />
   </Icon>
 );
+export const PlayIcon = () => (
+  <Icon>
+    <path d="M4.5 2.5v11l9-5.5-9-5.5Z" fill="currentColor" />
+  </Icon>
+);
+export const PauseIcon = () => (
+  <Icon>
+    <path d="M5 3v10M11 3v10" strokeWidth="2.5" />
+  </Icon>
+);
+export const BackwardIcon = () => (
+  <Icon>
+    <path d="m10 4-4 4 4 4" />
+  </Icon>
+);
+export const ForwardIcon = () => (
+  <Icon>
+    <path d="m6 4 4 4-4 4" />
+  </Icon>
+);
 export const BackIcon = () => (
   <Icon size={14}>
     <path d="M13.5 8h-11M6.5 4l-4 4 4 4" />

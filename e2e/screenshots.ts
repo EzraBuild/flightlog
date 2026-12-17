@@ -71,6 +71,13 @@ try {
     await page.evaluate(() => window.scrollTo(0, 1_150));
     await page.waitForTimeout(500);
   });
+  for (const theme of ['dark', 'light'] as const) {
+    await shoot(demo.url, 'replay', theme, 'Stop duplicate orders', async (page) => {
+      await openTimeline(page);
+      for (let i = 0; i < 11; i++) await page.keyboard.press('ArrowRight');
+      await page.waitForTimeout(1_200); // The newest file stops glowing.
+    });
+  }
   await shoot(empty.url, 'sessions-empty', 'dark', 'No sessions yet.');
   await shoot(trouble.url, 'sessions-trouble', 'dark', 'damaged lines');
 } finally {

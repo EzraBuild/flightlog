@@ -83,3 +83,40 @@ test('search in 10,000 steps answers quickly', async ({ page }) => {
   await expect(page.getByText(/^\d+ steps of 10,000/)).toBeVisible();
   expect(Date.now() - start).toBeLessThan(process.env.CI ? 3_000 : 1_000);
 });
+
+test('a replay of 10,000 steps at 20x stays smooth', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('article').first()).toBeVisible();
+  await page.getByRole('button', { name: '20 times speed' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  const run = await page.evaluate(async (): Promise<Run> => {
+    const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
+    const times: number[] = [];
+    let rows = 0;
+    let last = await frame();
+    for (let i = 0; i < 300; i++) {
+      const now = await frame();
+      times.push(now - last);
+      last = now;
+      rows = Math.max(rows, document.querySelectorAll('article').length);
+    }
+    const sorted = [...times].sort((a, b) => a - b);
+    const total = times.reduce((a, b) => a + b, 0);
+    const round = (n: number) => Math.round(n * 10) / 10;
+    return {
+      frames: times.length,
+      fps: round((times.length * 1000) / total),
+      p95: round(sorted[Math.floor(sorted.length * 0.95)]!),
+      worst: round(sorted.at(-1)!),
+      rows,
+    };
+  });
+  const out = process.env.FLIGHTREEL_REPORT;
+  if (out) writeFileSync(`${out}.replay.json`, JSON.stringify({ name: 'replay', ...run }) + '\n');
+  // It really played: steps appeared one after another.
+  await expect(page.getByRole('slider', { name: 'Position' })).not.toHaveAttribute(
+    'aria-valuetext',
+    /^Step 1 of/,
+  );
+  expect(run.p95, `frame times: ${JSON.stringify(run)}`).toBeLessThan(MAX_P95_MS);
+});

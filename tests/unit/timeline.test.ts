@@ -90,14 +90,16 @@ describe('timeline rows', () => {
       commands: 1,
       errors: 1,
     });
-    const errors = visibleRows(closed, { filter: 'errors', query: '' }, agents, none);
+    const errors = visibleRows(closed, { filter: 'errors', query: '', file: null }, agents, none);
     expect(errors.map((r) => r.step.id)).toEqual(['host']);
     // Opened: the failed step itself is there, so the step that started it is not needed.
     const open = new Set(['a1']);
     const rows = flatten(steps, open, runs);
-    const shown = visibleRows(rows, { filter: 'errors', query: '' }, agents, open);
+    const shown = visibleRows(rows, { filter: 'errors', query: '', file: null }, agents, open);
     expect(shown.map((r) => r.step.id)).toEqual(['inner']);
-    expect(visibleRows(rows, { filter: 'prompts', query: '' }, agents, open)).toHaveLength(1);
+    expect(
+      visibleRows(rows, { filter: 'prompts', query: '', file: null }, agents, open),
+    ).toHaveLength(1);
     expect(closedRuns(closed, none)).toBe(1);
     expect(closedRuns(rows, open)).toBe(0);
   });
@@ -115,7 +117,7 @@ describe('timeline rows', () => {
     expect(matches(step, findPattern('auth.*ts')!)).toBe(false);
     expect(findPattern('   ')).toBeNull();
     expect(
-      visibleRows(flatten([step], none, runs), { filter: 'all', query: 'x' }, {}, none),
+      visibleRows(flatten([step], none, runs), { filter: 'all', query: 'x', file: null }, {}, none),
     ).toHaveLength(1);
   });
 

@@ -1,0 +1,157 @@
+.session-columns {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+}
+.session-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.files {
+  border-right: 1px solid var(--line);
+}
+.files-inner {
+  position: sticky;
+  top: 112px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 112px - 65px);
+}
+.files h2 {
+  display: flex;
+  justify-content: space-between;
+  padding: 18px 16px 10px var(--gutter);
+}
+.files-sum {
+  color: var(--dim);
+}
+.files-empty {
+  padding: 0 16px 20px var(--gutter);
+  color: var(--faint);
+  font-size: 13px;
+}
+.files-inner > ul {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.folder,
+.file {
+  --pad: calc(var(--gutter) + var(--depth) * 14px);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  min-height: 26px;
+  padding: 2px 16px 2px var(--pad);
+  font: 12.5px/20px var(--mono);
+}
+.folder {
+  color: var(--faint);
+  overflow-wrap: anywhere;
+}
+.file {
+  position: relative;
+  color: var(--dim);
+  transition: color 0.3s;
+}
+.file-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.file-counts {
+  flex: none;
+  font-size: 11.5px;
+}
+.file[data-state='changed'] {
+  color: var(--text);
+}
+.file[data-state='later'] {
+  color: light-dark(#8a8a8a, #5c5c5c);
+}
+.file:hover,
+.file[aria-pressed='true'] {
+  background: var(--raised);
+  color: var(--text);
+}
+.file:focus-visible {
+  outline-offset: -2px;
+}
+.file[aria-pressed='true']::before,
+.file[data-lit]::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 2px;
+  background: var(--accent);
+  content: '';
+}
+.file[data-lit] {
+  color: var(--text);
+}
+.file > :not(.glow) {
+  position: relative;
+}
+/* Lights up when a step touches the file, then fades to a faint tint. */
+.glow {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  opacity: 0.12;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .glow {
+    animation: glow 0.9s ease-out;
+  }
+  @keyframes glow {
+    from {
+      opacity: 0.6;
+    }
+  }
+}
+.files-toggle {
+  display: none;
+}
+
+/* No room for a column: the files open above the steps. */
+@media (width < 1000px) {
+  .session-columns {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .files {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .files-inner {
+    position: static;
+    max-height: none;
+  }
+  .files h2 {
+    position: relative;
+    gap: 12px;
+    align-items: center;
+    padding-block: 12px;
+  }
+  .files-sum {
+    margin-left: auto;
+  }
+  .files-toggle {
+    display: block;
+  }
+  .files-toggle::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+  .files:not([data-open]) :is(.files-inner > ul, .files-empty) {
+    display: none;
+  }
+  .files-inner > ul {
+    max-height: 44vh;
+  }
+}
