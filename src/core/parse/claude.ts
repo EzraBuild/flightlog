@@ -186,6 +186,10 @@ export class ClaudeParser implements LineParser {
     return false;
   }
 
+  get listable(): boolean {
+    return this.b.listable;
+  }
+
   push(line: string, lineNo: number): void {
     if (line.trim() === '') return;
     let raw: unknown;
@@ -440,7 +444,7 @@ export class ClaudeParser implements LineParser {
         case 'server_tool_use': {
           const tu = ToolUseBlock.safeParse(block);
           if (!tu.success) {
-            created.push(this.unknownBlock(block, ts));
+            created.push(this.unknownBlock(block, ts, model));
             break;
           }
           if (this.inherited?.toolIds.has(tu.data.id)) {
@@ -480,7 +484,7 @@ export class ClaudeParser implements LineParser {
           break;
         }
         default:
-          created.push(this.unknownBlock(block, ts));
+          created.push(this.unknownBlock(block, ts, model));
       }
     }
 
@@ -508,12 +512,17 @@ export class ClaudeParser implements LineParser {
     if (msgId && this.usageStep.has(msgId)) this.pendingUsage.delete(msgId);
   }
 
-  private unknownBlock(block: Record<string, unknown>, ts: number | null): Step {
+  private unknownBlock(
+    block: Record<string, unknown>,
+    ts: number | null,
+    model: string | undefined,
+  ): Step {
     this.b.warnings.unknownRecords++;
     return this.b.add({
       kind: 'unknown',
       id: this.b.nextId('u'),
       ts,
+      model,
       recordType: `assistant/${String(block.type)}`,
       preview: clip(JSON.stringify(block), 2000),
     });

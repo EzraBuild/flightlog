@@ -178,6 +178,10 @@ export class CodexParser implements LineParser {
     this.b = new SessionBuilder('codex', opts);
   }
 
+  get listable(): boolean {
+    return this.b.listable;
+  }
+
   push(line: string, lineNo: number): void {
     if (line.trim() === '') return;
     let raw: unknown;
