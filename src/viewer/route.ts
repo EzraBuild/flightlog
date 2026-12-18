@@ -7,15 +7,18 @@ import { useSyncExternalStore } from 'react';
  *   #/session/<key>           one session
  *   #/session/<key>/<step>    the same, at one step
  *   #/export/<key>            save it as one file
+ *   #/search                  search inside every session
  */
 export type Route =
   | { page: 'list' }
   | { page: 'session'; key: string; step: string | null }
-  | { page: 'export'; key: string };
+  | { page: 'export'; key: string }
+  | { page: 'search' };
 
 export function parseRoute(hash: string): Route {
   const [page, key, step] = hash.replace(/^#?\/?/, '').split('/');
   if (page === 'export' && key) return { page: 'export', key };
+  if (page === 'search') return { page: 'search' };
   if (page !== 'session' || !key) return { page: 'list' };
   return { page: 'session', key, step: step ? safeDecode(step) : null };
 }

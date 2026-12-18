@@ -169,6 +169,22 @@ code {
   font-size: 15px;
   font-weight: 550;
 }
+.topbar-link {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-left: 24px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  color: var(--dim);
+  font-size: 13px;
+  text-decoration: none;
+}
+.topbar-link:hover,
+.topbar-link[aria-current='page'] {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
 .topbar-note {
   margin-left: auto;
 }
@@ -336,6 +352,12 @@ kbd {
   }
   .topbar-note .narrow {
     display: inline;
+  }
+  .topbar-link {
+    margin-left: 0;
+  }
+  .topbar-link span {
+    display: none;
   }
 }
 

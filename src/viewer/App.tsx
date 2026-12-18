@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useRoute } from './route';
 import { ExportPage } from './session/ExportPage';
+import { SearchPage } from './search/SearchPage';
 import { SessionPage } from './session/SessionPage';
 import { SessionsPage } from './sessions/SessionsPage';
-import { Logo } from './ui/icons';
+import { Logo, SearchIcon } from './ui/icons';
 import { ThemeToggle } from './ui/ThemeToggle';
 
 /** Where the list was scrolled to, so "All sessions" goes back to the same place. */
@@ -11,7 +12,12 @@ let listScroll = 0;
 
 export function App() {
   const route = useRoute();
-  const key = route.page === 'list' ? null : `${route.page}/${route.key}`;
+  const key =
+    route.page === 'list'
+      ? null
+      : route.page === 'search'
+        ? 'search'
+        : `${route.page}/${route.key}`;
   const before = useRef<string | null>(null);
 
   useLayoutEffect(() => {
@@ -33,6 +39,15 @@ export function App() {
           <Logo />
           Flightreel
         </a>
+        <a
+          className="topbar-link"
+          href="#/search"
+          aria-label="Search all sessions"
+          aria-current={route.page === 'search' ? 'page' : undefined}
+        >
+          <SearchIcon />
+          <span aria-hidden="true">Search all sessions</span>
+        </a>
         <span className="label topbar-note">
           Local only<span className="wide">: nothing leaves this computer</span>
         </span>
@@ -42,6 +57,8 @@ export function App() {
         <SessionPage key={route.key} id={route.key} step={route.step} />
       ) : route.page === 'export' ? (
         <ExportPage key={route.key} id={route.key} />
+      ) : route.page === 'search' ? (
+        <SearchPage />
       ) : (
         <SessionsPage />
       )}

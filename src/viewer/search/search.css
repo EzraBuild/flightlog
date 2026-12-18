@@ -1,0 +1,65 @@
+/* Scrolls with the page. Relative, so the crosses of its line stay at the frame. */
+.search-page .tools {
+  position: relative;
+  top: 0;
+}
+.search-status {
+  padding: 14px var(--gutter);
+  color: var(--dim);
+}
+.results {
+  margin: 0;
+  padding: 0 0 48px;
+  list-style: none;
+}
+.result {
+  padding: 18px var(--gutter) 20px;
+  border-top: 1px solid var(--line);
+}
+.result h2 {
+  font-size: 16px;
+  font-weight: 500;
+}
+.result h2 a {
+  color: inherit;
+  text-decoration: none;
+}
+.result h2 a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.result .sub {
+  margin: 2px 0 10px;
+}
+.hit {
+  display: grid;
+  grid-template-columns: 52px 92px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  margin: 0 -8px;
+  padding: 5px 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.hit:hover {
+  background: var(--raised);
+}
+.hit-text {
+  overflow: hidden;
+  font: 13px/20px var(--mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.more-hits {
+  margin-top: 6px;
+  font-size: 13px;
+}
+
+@media (width < 900px) {
+  .hit {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .hit .num {
+    display: none;
+  }
+}

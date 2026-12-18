@@ -17,12 +17,16 @@ export type Block =
   | { kind: 'table'; head: Inline[][]; rows: Inline[][][] }
   | { kind: 'rule' };
 
+/**
+ * Every span has a length limit and stops at characters that cannot be inside it,
+ * so text full of unclosed markers takes linear time, not quadratic.
+ */
 const INLINE = new RegExp(
   [
-    '(?<tick>`+)(?<code>[^`](?:.*?[^`])?)\\k<tick>(?!`)',
-    '\\*\\*(?<strong>\\S(?:.*?\\S)?)\\*\\*',
+    '(?<tick>`+)(?<code>[^`](?:[^]{0,2000}?[^`])?)\\k<tick>(?!`)',
+    '\\*\\*(?<strong>\\S(?:[^\\n]{0,500}?\\S)?)\\*\\*',
     '(?<![\\w*])[*](?<em>[^\\s*](?:[^*]*[^\\s*])?)[*](?![\\w*])',
-    '\\[(?<label>[^\\]\\n]+)\\]\\((?<href>[^\\s)]+)\\)',
+    '\\[(?<label>[^\\]\\n]{1,300})\\]\\((?<href>[^\\s()[\\]]{1,2000})\\)',
     '(?<url>https?://[^\\s<>()]+[^\\s<>().,;:!?\'"])',
   ].join('|'),
   'gs',

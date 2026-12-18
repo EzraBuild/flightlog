@@ -83,6 +83,12 @@ try {
     await page.getByRole('link', { name: 'Export' }).click();
     await page.getByRole('link', { name: 'Save HTML file' }).waitFor();
   });
+  await shoot(demo.url, 'search', 'dark', 'Stop duplicate orders', async (page) => {
+    await page.getByRole('link', { name: 'Search all sessions' }).click();
+    await page.getByRole('button', { name: 'Commands' }).click();
+    await page.getByRole('searchbox').fill('pnpm');
+    await page.getByText(/steps? in \d+ sessions?\./).waitFor();
+  });
   await shoot(empty.url, 'sessions-empty', 'dark', 'No sessions yet.');
   await shoot(trouble.url, 'sessions-trouble', 'dark', 'damaged lines');
 } finally {

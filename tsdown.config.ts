@@ -5,6 +5,7 @@ export default defineConfig({
     cli: 'src/cli/index.ts',
     worker: 'src/node/worker.ts',
     'export-worker': 'src/node/export-worker.ts',
+    'search-worker': 'src/node/search-worker.ts',
   },
   format: 'esm',
   platform: 'node',

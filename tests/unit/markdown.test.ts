@@ -94,10 +94,13 @@ describe('Markdown of agent messages', () => {
 
   it('stays quick on hostile input', () => {
     const start = performance.now();
-    parseMarkdown('**a '.repeat(8_000));
-    parseMarkdown('`'.repeat(30_000));
-    parseMarkdown('[a]('.repeat(8_000));
-    parseMarkdown('*a '.repeat(8_000));
+    // 64 KB each, the most a message holds.
+    parseMarkdown('**a '.repeat(16_000));
+    parseMarkdown('`'.repeat(64_000));
+    parseMarkdown('[a]('.repeat(16_000));
+    parseMarkdown('*a '.repeat(16_000));
+    parseMarkdown('['.repeat(64_000));
+    parseMarkdown('`a '.repeat(20_000));
     expect(performance.now() - start).toBeLessThan(1_500);
   });
 });
