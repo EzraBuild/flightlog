@@ -196,3 +196,25 @@ for (const width of [1440, 1024, 390]) {
     expect(await tooWide(page)).toBe(0);
   });
 }
+
+test('sums the session up, with the cost by model', async ({ page }) => {
+  await openSession(page, FEATURED);
+  const summary = page.getByRole('region', { name: 'Summary' });
+  await expect(summary.locator('.headline')).toHaveText(
+    /^Changed 5 files \(\+43 −7\), ran 5 commands \(1 failed\), 3m 23s, ~\$0\.\d\d\. Subagents included \(1\)\.$/,
+  );
+  await expect(summary).toContainText('Files changed5+43 −7');
+  await summary.getByText('How the cost is worked out').click();
+  await expect(summary.getByRole('row', { name: /claude-haiku-5-5/ })).toBeVisible();
+  await expect(summary.getByRole('link', { name: 'OpenAI' })).toHaveAttribute(
+    'href',
+    'https://developers.openai.com/api/docs/pricing',
+  );
+});
+
+test('says so when the price of a model is not known', async ({ page }) => {
+  await openSession(page, 'Bump stripe to the latest version and fix what breaks');
+  const summary = page.getByRole('region', { name: 'Summary' });
+  await expect(summary.locator('.headline')).toHaveText(/, cost unknown$/);
+  await expect(summary).toContainText('Est. costUnknown');
+});

@@ -13,6 +13,13 @@ import { totalTokens, type Usage } from './model.js';
  */
 export const PRICES_DATE = '2026-12-17';
 
+/** Where the prices come from, to show next to a cost. */
+export const PRICE_PAGES = [
+  { name: 'Anthropic', url: 'https://platform.claude.com/docs/en/about-claude/pricing' },
+  { name: 'OpenAI', url: 'https://developers.openai.com/api/docs/pricing' },
+  { name: 'Google', url: 'https://aistudio.google.com/docs/pricing' },
+] as const;
+
 interface Rate {
   input: number;
   output: number;
@@ -51,6 +58,7 @@ const OPUS_4 = rate(15, 18.75, 30, 1.5, 75);
 const SONNET_4 = rate(3, 3.75, 6, 0.3, 15);
 
 const GPT_LONG = 272_000;
+const gpt6 = (short: Rate, long: Rate): Price => ({ ...short, long: { over: GPT_LONG, ...long } });
 const GEMINI_3_1_PRO: Price = {
   ...plain(2, 0.2, 12),
   long: { over: 200_000, ...plain(4, 0.4, 18) },
@@ -86,14 +94,15 @@ const PRICES: Record<string, Price> = {
   },
   'claude-haiku-4-5': rate(1, 1.25, 2, 0.1, 5),
 
-  'gpt-6.3-astra': rate(8, 10, 20, 0.4, 40),
-  'gpt-6.2-astra': rate(8, 10, 20, 0.4, 40),
-  'gpt-6.2-sol': rate(2, 2.5, 5, 0.1, 10),
-  'gpt-6.1-sol': rate(2, 2.5, 5, 0.1, 10),
-  'gpt-6.1-terra': rate(1, 1.25, 2.5, 0.05, 5),
-  'gpt-6-astra': rate(10, 12.5, 25, 1, 50),
-  'gpt-6-sol': rate(2, 2.5, 5, 0.2, 10),
-  'gpt-6-luna': rate(0.1, 0.125, 0.25, 0.01, 0.5),
+  // Long prompts: checked again on 2026-12-18.
+  'gpt-6.3-astra': gpt6(rate(8, 10, 20, 0.4, 40), rate(16, 20, 40, 0.8, 60)),
+  'gpt-6.2-astra': gpt6(rate(8, 10, 20, 0.4, 40), rate(16, 20, 40, 0.8, 60)),
+  'gpt-6.2-sol': gpt6(rate(2, 2.5, 5, 0.1, 10), rate(4, 5, 10, 0.2, 15)),
+  'gpt-6.1-sol': gpt6(rate(2, 2.5, 5, 0.1, 10), rate(4, 5, 10, 0.2, 15)),
+  'gpt-6.1-terra': gpt6(rate(1, 1.25, 2.5, 0.05, 5), rate(2, 2.5, 5, 0.1, 7.5)),
+  'gpt-6-astra': gpt6(rate(10, 12.5, 25, 1, 50), rate(20, 25, 50, 2, 75)),
+  'gpt-6-sol': gpt6(rate(2, 2.5, 5, 0.2, 10), rate(4, 5, 10, 0.4, 15)),
+  'gpt-6-luna': gpt6(rate(0.1, 0.125, 0.25, 0.01, 0.5), rate(0.2, 0.25, 0.5, 0.02, 0.75)),
   'gpt-5.6-sol': {
     ...rate(5, 6.25, 12.5, 0.5, 30),
     long: { over: GPT_LONG, ...plain(10, 1, 45) },

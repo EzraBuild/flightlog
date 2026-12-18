@@ -14,11 +14,12 @@ Last updated: 2026-12-17
 - Session list (#6): `flightreel` starts a local server, opens the browser and lists every session with date, active time, tokens, estimated cost, lines and files changed, commands and errors. Filter by project, agent and text; sort by any column; dark and light theme; loading, empty, error, damaged-log and server-stopped states. Screenshots in `docs/screenshots/` (made-up sessions; redo with `pnpm build && node e2e/screenshots.ts`).
 - Timeline (#7): open a session and see every step: prompts, messages (Markdown), thinking, commands with output, edits as coloured diffs, failures in red, pauses, tokens and cost per step. Filters, search with marks, links to single steps, keyboard (`j`, `k`, arrows, Enter, `/`). Subagents open in place and are read only then. All 104 real sessions open (88,835 steps, no error, half of them within 0.14 s, the largest in 4.6 s).
 - Replay and file tree (#8): play a session like a video at 1x to 20x, with long pauses shortened (at most 4 s at 1x), step back and forward, seek on a bar that marks prompts, changes and errors. The file tree lights up files as they are touched, with running +/− counts, and shows only one file's steps when clicked. The newest step stays in view unless you scroll up to read. Keys: space, arrows, 1 to 5, Escape. 10,000 steps replay at 20x at 144 fps.
+- Summary header (#9): one sentence ("Changed 5 files (+43 −7), ran 5 commands (1 failed), 3m 23s, ~$0.29") and six numbers: active time and time in all, files with lines, commands, errors, tokens, estimated cost. The cost opens into a table per model with the price sources and date; Claude Code's own recorded cost is shown next to it when the log has one. Unknown prices say "cost unknown". On the real sessions, every settled session's summary equals its totals in the list (103 of 103; one was in use).
 - Cost estimates: API list prices read on 2026-12-17, worked out per response. On the same token counts they equal Claude Code's own cost for all 58 records that can be compared (`tests/local/cost-real.test.ts`). A model without a known price shows "Unknown", never a guess.
 - Local server: answers only to its own address, refuses requests from other websites, and the page can load or contact nothing else.
 
 ## Not done
-- Everything else in the v1 milestone. Next: summary header with cost (#9).
+- Everything else in the v1 milestone. Next: single-file HTML export with redaction preview (#10).
 - The session list was checked in the installed Chrome at 1440, 1024 and 390 px with a clean console, but through Playwright. Claude in Chrome could not open local addresses on 2026-12-17 (the tab shows an error page and never contacts the server).
 
 ## Risks
@@ -27,7 +28,7 @@ Last updated: 2026-12-17
 - Redaction can't find secrets without a known shape or name. The export needs a preview and a clear warning.
 - Claude Code deletes transcripts after `cleanupPeriodDays` (default 30 days).
 - Gemini CLI parser is tested on fixtures only (no real Gemini logs on the dev machine). Its docs say Antigravity CLI replaced it in June 2026, so fewer people may use it.
-- Costs are estimates. They cover what the log holds: background requests that Claude Code does not log are missing. In unresumed sessions that was up to 14% of the recorded cost, and 31% and 57% in two others. Prices change, so `src/core/pricing.ts` needs a look before each release. Older OpenAI Codex models and Gemini 2.5 Pro and Flash are not on the current price pages and show "Unknown".
+- Costs are estimates. They cover what the log holds: background requests that Claude Code does not log are missing. In unresumed sessions that was up to 14% of the recorded cost, and 31% and 57% in two others. Prices change, so `src/core/pricing.ts` needs a look before each release. GPT-6 long-prompt prices were checked on 2026-12-18. Older OpenAI models (gpt-5, gpt-5-codex, gpt-5.1-codex, gpt-5.2-codex, o3) and Gemini 2.5 Pro and Flash are not on the current price pages and show "Unknown".
 - Anyone with an account on the same computer could open the local address while Flightreel runs.
 - File changes made by shell commands in Codex and Gemini are not visible until live mode (git snapshots) lands.
 
