@@ -31,26 +31,32 @@ export class OpenSessions {
     return next;
   }
 
-  /** The session as it is on disk now. */
-  private async current({ file }: IndexEntry): Promise<OpenSession> {
-    // The list may have seen this file a while ago, and it can have grown since.
+  /** What the log is like now. The list may have seen it a while ago, and it can have grown since. */
+  async print({ file }: IndexEntry): Promise<string> {
     const { size, mtimeMs } = await stat(file.file);
-    const print = await fingerprint({ ...file, size, mtimeMs });
+    return fingerprint({ ...file, size, mtimeMs });
+  }
+
+  /** The session as it is on disk now. */
+  private async current(entry: IndexEntry): Promise<{ open: OpenSession; print: string }> {
+    const { file } = entry;
+    const print = await this.print(entry);
     const known = this.held.get(file.file);
-    return this.hold(
+    const held = this.hold(
       file.file,
       known?.print === print ? known : { print, session: OpenSession.open(file) },
-    ).session;
+    );
+    return { open: await held.session, print };
   }
 
   async detail(key: string, entry: IndexEntry): Promise<SessionDetail> {
-    const open = await this.current(entry);
+    const { open, print } = await this.current(entry);
     const stats = entry.summary?.subagents ?? {};
     const agents: Record<string, AgentInfo> = {};
     for (const [id, parent] of open.parents()) {
       agents[id] = { parent, stats: Object.hasOwn(stats, id) ? stats[id]! : null };
     }
-    return { key, session: open.session, agents, home: os.homedir() };
+    return { key, session: open.session, agents, home: os.homedir(), print };
   }
 
   /**
@@ -61,7 +67,7 @@ export class OpenSessions {
     const known = this.held.get(entry.file.file);
     const open = known
       ? await this.hold(entry.file.file, known).session
-      : await this.current(entry);
+      : (await this.current(entry)).open;
     return { steps: await open.subagentSteps(id) };
   }
 }

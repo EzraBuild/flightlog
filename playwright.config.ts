@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /** One server per scenario of e2e/server.ts. Tests pick one by its address. */
-const SCENARIOS = { demo: 4801, empty: 4802, trouble: 4803 };
+const SCENARIOS = { demo: 4801, empty: 4802, trouble: 4803, live: 4805 };
 
 export default defineConfig({
   testDir: 'e2e',

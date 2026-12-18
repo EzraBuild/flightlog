@@ -139,6 +139,19 @@ describe('GET /api/sessions/<key>', () => {
     expect(second.session.steps).toHaveLength(first.session.steps.length + 1);
   });
 
+  it('answers "nothing new" until the log changes', async () => {
+    const { key } = (await list()).sessions[0]!;
+    const first = await detail(key);
+    expect(first.print).toMatch(/\d/);
+    const ask = () => get(`/api/sessions/${key}?since=${encodeURIComponent(first.print!)}`);
+    expect((await ask()).status).toBe(204);
+    const more = { type: 'user', uuid: 'later', message: { role: 'user', content: 'Later' } };
+    appendFileSync(first.session.meta.file, JSON.stringify(more) + '\n');
+    const changed = await ask();
+    expect(changed.status).toBe(200);
+    expect((JSON.parse(changed.body) as SessionDetail).print).not.toBe(first.print);
+  });
+
   it('loads the steps of a subagent when asked', async () => {
     const { key } = (await list()).sessions[0]!;
     const { file } = (await detail(key)).session.meta;

@@ -4,6 +4,7 @@
  * - demo: 16 sessions from three agents
  * - empty: no logs at all
  * - trouble: demo plus a damaged log, an unreadable one, an unreadable folder and no cache
+ * - live: demo again, for tests that write to the logs
  */
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
