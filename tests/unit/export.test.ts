@@ -246,7 +246,9 @@ describe('export of the fake-secret set', () => {
       }
     }
     expect(html).not.toContain('ops@example.com');
-    expect(html).not.toContain(tmp.replace(/\\/g, '\\\\'));
+    // The home folder, which holds the temporary folder on Windows and macOS.
+    expect(html).not.toContain(os.homedir());
+    expect(html).not.toContain(JSON.stringify(os.homedir()).slice(1, -1));
     expect(preview.findings.length).toBeGreaterThan(10);
     expect(preview.findings.some((f) => f.label && f.masked.includes(envValue))).toBe(false);
     const inside = dataOf(html);
