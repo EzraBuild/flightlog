@@ -82,6 +82,8 @@ export function SessionView(props: SessionViewProps) {
   }, [autoplay, player]);
   const { behind, catchUp } = useFollow(index !== null, player.playing && player.speed <= 2);
 
+  useFollowGrowth(session.steps.length, index === null && shown === view && view === EVERYTHING);
+
   const [current, setCurrent] = useState<string | null>(step);
   const timeline = useRef<TimelineHandle>(null);
 
@@ -237,6 +239,34 @@ export function SessionView(props: SessionViewProps) {
       </main>
     </QueryContext>
   );
+}
+
+/**
+ * When the session grows while the page is scrolled to its end, stay at the end,
+ * like a terminal. Anywhere else, the page stays where it is.
+ */
+function useFollowGrowth(steps: number, enabled: boolean): void {
+  const atEnd = useRef(false);
+  useEffect(() => {
+    const check = () => {
+      const el = document.documentElement;
+      atEnd.current = el.scrollHeight - window.innerHeight - window.scrollY < 48;
+    };
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    return () => window.removeEventListener('scroll', check);
+  }, []);
+  const before = useRef(steps);
+  useEffect(() => {
+    const grew = steps > before.current;
+    before.current = steps;
+    if (!grew || !enabled || !atEnd.current) return;
+    // Once now, and once more when the new rows have been measured.
+    const end = () => window.scrollTo({ top: document.documentElement.scrollHeight });
+    end();
+    const frame = requestAnimationFrame(() => requestAnimationFrame(end));
+    return () => cancelAnimationFrame(frame);
+  }, [steps, enabled]);
 }
 
 /** Keys that work anywhere on the page, except while typing. The handler says if it used one. */

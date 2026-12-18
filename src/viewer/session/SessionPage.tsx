@@ -4,6 +4,7 @@ import { sessionHref } from '../route';
 import { BackIcon } from '../ui/icons';
 import { SessionView } from './SessionView';
 import { fetchSession, RequestError, serverSource, type SessionSource } from './source';
+import { useLive } from './useLive';
 
 type State =
   | { state: 'loading' }
@@ -44,6 +45,11 @@ export function SessionPage({ id, step }: { id: string; step: string | null }) {
   }, [title]);
 
   const hrefOf = useCallback((s: string) => sessionHref(id, s), [id]);
+  const onChange = useCallback(
+    (detail: SessionDetail) => setState((s) => (s.state === 'ready' ? { ...s, detail } : s)),
+    [],
+  );
+  const live = useLive(id, state.state === 'ready' ? state.detail : null, onChange);
 
   if (state.state === 'ready') {
     return (
@@ -54,9 +60,24 @@ export function SessionPage({ id, step }: { id: string; step: string | null }) {
         step={step}
         back={<Back />}
         actions={
-          <a className="button" href={`#/export/${id}`}>
-            Export
-          </a>
+          <span className="head-actions">
+            {live !== 'quiet' && (
+              <span
+                className="live label"
+                data-state={live}
+                title={
+                  live === 'live'
+                    ? 'The log changed in the last 10 minutes. New steps show up by themselves.'
+                    : 'Flightreel is not running, so new steps do not show up.'
+                }
+              >
+                {live === 'live' ? 'Live' : 'Not updating'}
+              </span>
+            )}
+            <a className="button" href={`#/export/${id}`}>
+              Export
+            </a>
+          </span>
         }
       />
     );

@@ -90,7 +90,13 @@ export async function startServer(opts: ServerOptions): Promise<{ server: Server
     if (key === undefined) return list(url, res);
     const entry = await live.find(key);
     if (!entry) throw new NotFound('This session is no longer on this computer.');
-    if (part === undefined) return sendJson(res, 200, await open.detail(key, entry));
+    if (part === undefined) {
+      // The page asks every few seconds whether the agent has written more.
+      const since = url.searchParams.get('since');
+      if (since !== null && since === (await open.print(entry)))
+        return void res.writeHead(204).end();
+      return sendJson(res, 200, await open.detail(key, entry));
+    }
     if (part === 'agents' && sub) {
       return sendJson(res, 200, await open.subagent(entry, decodeURIComponent(sub)));
     }

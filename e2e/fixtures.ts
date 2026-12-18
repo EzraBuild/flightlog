@@ -4,6 +4,8 @@ import { expect, test as base, type Page } from '@playwright/test';
 export const DEMO = 'http://127.0.0.1:4801/';
 export const EMPTY = 'http://127.0.0.1:4802/';
 export const TROUBLE = 'http://127.0.0.1:4803/';
+/** Its logs may be changed by tests. */
+export const LIVE = 'http://127.0.0.1:4805/';
 
 /** Every test fails on console errors and warnings, except where it expects them. */
 export const test = base.extend<{ consoleMessages: string[] }>({

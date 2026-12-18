@@ -83,6 +83,8 @@ export interface SessionDetail {
   agents: Record<string, AgentInfo>;
   /** The user's home folder, to show paths as `~/...`. */
   home: string;
+  /** Changes whenever the log does. Send it back to ask whether there is anything new. */
+  print?: string;
 }
 
 export interface SubagentDetail {

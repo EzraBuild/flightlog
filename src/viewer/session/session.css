@@ -18,6 +18,34 @@
   min-height: 36px;
   margin-bottom: 16px;
 }
+.head-actions {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+.live {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  color: var(--text);
+}
+.live::before {
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  content: '';
+}
+.live[data-state='offline'] {
+  color: var(--faint);
+}
+.live[data-state='offline']::before {
+  background: var(--line-strong);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .live[data-state='live']::before {
+    animation: breathe 1.2s ease-in-out infinite alternate;
+  }
+}
 .back {
   display: inline-flex;
   gap: 8px;
