@@ -307,6 +307,24 @@ describe('redactSession', () => {
     );
   });
 
+  it('removes known values that contain characters with a meaning in patterns', () => {
+    const values = ['prod-db.internal+v2/k3y', 'a$b(c)*d?e[f]{g}|h^i\\j', `dot.${hex(16)}.end`];
+    const text = values.map((v) => `use ${v} here`).join('\n');
+    const steps = [tool({ output: { text } })];
+    const out = dump(redactSession(session(...steps), { knownSecrets: values }).session);
+    for (const v of values) expect(out).not.toContain(JSON.stringify(v).slice(1, -1));
+    expect(out).toContain('use [redacted:known] here');
+  });
+
+  it('removes a .env value everywhere else, also when it has dots and dashes', () => {
+    const value = `prod-${hex(12)}.db-1.internal`;
+    const steps = [
+      tool({ input: { text: 'echo $DATABASE_HOST' }, output: { text: `connecting to ${value}` } }),
+      tool({ category: 'read', title: '.env', output: { text: `DATABASE_HOST=${value}` } }),
+    ];
+    expect(dump(redactSession(session(...steps)).session)).not.toContain(value);
+  });
+
   it('covers titles, paths, nested subagents, unknown records and session details', () => {
     const secret = TOKENS['github-classic']!;
     const s = session(

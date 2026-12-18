@@ -6,11 +6,16 @@ import { useSyncExternalStore } from 'react';
  *   #/                        the session list
  *   #/session/<key>           one session
  *   #/session/<key>/<step>    the same, at one step
+ *   #/export/<key>            save it as one file
  */
-export type Route = { page: 'list' } | { page: 'session'; key: string; step: string | null };
+export type Route =
+  | { page: 'list' }
+  | { page: 'session'; key: string; step: string | null }
+  | { page: 'export'; key: string };
 
 export function parseRoute(hash: string): Route {
   const [page, key, step] = hash.replace(/^#?\/?/, '').split('/');
+  if (page === 'export' && key) return { page: 'export', key };
   if (page !== 'session' || !key) return { page: 'list' };
   return { page: 'session', key, step: step ? safeDecode(step) : null };
 }

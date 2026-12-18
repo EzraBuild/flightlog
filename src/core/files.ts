@@ -1,6 +1,6 @@
 import type { AgentInfo } from './api.js';
 import type { Step, ToolStep } from './model.js';
-import { normalizePath, relativeTo } from './paths.js';
+import { normalizePath, relativeTo, resolveAgainst } from './paths.js';
 
 /** Which files a session touched, and when. No UI in here. */
 
@@ -31,12 +31,7 @@ const touchesOfTool = (step: ToolStep, cwd: string | null): Touch[] => [
     .map((p) => ({ path: absolute(p, cwd), kind: 'read' as const, added: 0, removed: 0 })),
 ];
 
-const absolute = (p: string, cwd: string | null): string => {
-  const path = normalizePath(p);
-  return path.startsWith('/') || /^[A-Z]:\//.test(path) || !cwd
-    ? path
-    : `${normalizePath(cwd)}/${path}`;
-};
+const absolute = (p: string, cwd: string | null): string => normalizePath(resolveAgainst(p, cwd));
 
 /**
  * Says which files a step touched. What a subagent changed counts for the step

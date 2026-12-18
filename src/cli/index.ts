@@ -5,6 +5,8 @@ import { parseArgs } from 'node:util';
 import { VERSION } from '../core/version.js';
 import { SessionIndex } from '../node/index-store.js';
 import { openBrowser } from '../node/open-browser.js';
+import { exportFiles } from '../node/export.js';
+import { exportCommand } from './export-command.js';
 import { startServer } from '../node/server.js';
 
 const DEFAULT_PORT = 4747;
@@ -12,6 +14,7 @@ const DEFAULT_PORT = 4747;
 const PORT_TRIES = 10;
 
 const HELP = `Usage: flightreel [options]
+       flightreel export <session> [options]
 
 See what your AI coding agent did. Reads the session logs of Claude Code, Codex
 and Gemini CLI on this computer and shows them in your browser. Nothing is sent
@@ -21,7 +24,9 @@ Options:
   --port <n>     Port to use (default: ${DEFAULT_PORT}, or the next free one)
   --no-open      Do not open the browser
   -v, --version  Print the version
-  -h, --help     Print this help`;
+  -h, --help     Print this help
+
+Run "flightreel export --help" to see how to save a session as one HTML file.`;
 
 function fail(message: string, code: number): never {
   console.error(`flightreel: ${message}`);
@@ -43,6 +48,13 @@ function readArgs() {
   }
 }
 
+const dist = path.dirname(fileURLToPath(import.meta.url));
+const index = new SessionIndex({ workerFile: path.join(dist, 'worker.mjs') });
+
+if (process.argv[2] === 'export') {
+  process.exit(await exportCommand(process.argv.slice(3), exportFiles(dist), index));
+}
+
 const args = readArgs();
 if (args.version) {
   console.log(VERSION);
@@ -57,14 +69,17 @@ const asked = args.port ?? process.env.FLIGHTREEL_PORT;
 const port = asked ? Number(asked) : DEFAULT_PORT;
 if (!Number.isInteger(port) || port < 0 || port > 65535) fail(`invalid port "${asked}"`, 2);
 
-const dist = path.dirname(fileURLToPath(import.meta.url));
-const index = new SessionIndex({ workerFile: path.join(dist, 'worker.mjs') });
 const viewerDir = path.join(dist, 'viewer');
 
 async function start() {
   for (let i = 0; ; i++) {
     try {
-      return await startServer({ port: port + i, viewerDir, index });
+      return await startServer({
+        port: port + i,
+        viewerDir,
+        index,
+        exportFiles: exportFiles(dist),
+      });
     } catch (err) {
       const busy = (err as NodeJS.ErrnoException).code === 'EADDRINUSE';
       if (busy && !asked && i < PORT_TRIES) continue;

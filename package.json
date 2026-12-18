@@ -17,8 +17,9 @@
   "packageManager": "pnpm@10.34.5",
   "scripts": {
     "dev": "vite",
-    "build": "pnpm run build:viewer && pnpm run build:cli",
+    "build": "pnpm run build:viewer && pnpm run build:export && pnpm run build:cli",
     "build:viewer": "vite build",
+    "build:export": "vite build --config vite.export.config.ts && node scripts/build-grammars.ts",
     "build:cli": "tsdown",
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.viewer.json --noEmit",
     "lint": "eslint . --max-warnings 0",

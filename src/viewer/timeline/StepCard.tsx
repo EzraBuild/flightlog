@@ -127,6 +127,7 @@ function Change({
       )}
       {lines.length > 0 && <Diff path={c.path} lines={lines.slice(start, end)} />}
       <More step={step} level={level} total={lines.length} shown={end - start} actions={actions} />
+      {c.hidden && <p className="cut">The contents of this file are left out of this export.</p>}
       {c.statsOnly && (
         <p className="cut">
           {c.approx ? 'This file is too large to compare line by line.' : 'A binary file.'}

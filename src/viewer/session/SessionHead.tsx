@@ -6,14 +6,25 @@ import { Notice } from '../ui/Notice';
 
 const damagedLines = (n: number) => `${formatCount(n)} damaged ${n === 1 ? 'line' : 'lines'}`;
 
-export function SessionHead({ detail, back }: { detail: SessionDetail; back: ReactNode }) {
+interface HeadProps {
+  detail: SessionDetail;
+  back: ReactNode;
+  actions?: ReactNode;
+}
+
+export function SessionHead({ detail, back, actions }: HeadProps) {
   const { meta } = detail.session;
   const { startedAt, endedAt } = meta;
   const day = startedAt === null ? null : formatDay(startedAt);
   const sameDay = day !== null && endedAt !== null && day === formatDay(endedAt);
   return (
     <header className="session-head">
-      {back}
+      {(back || actions) && (
+        <div className="head-bar">
+          {back}
+          {actions}
+        </div>
+      )}
       <h1>{meta.title}</h1>
       <p className="facts-line">
         <span>{AGENT_LABEL[meta.agent]}</span>
