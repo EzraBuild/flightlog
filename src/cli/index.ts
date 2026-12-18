@@ -79,6 +79,7 @@ async function start() {
         viewerDir,
         index,
         exportFiles: exportFiles(dist),
+        searchWorker: path.join(dist, 'search-worker.mjs'),
       });
     } catch (err) {
       const busy = (err as NodeJS.ErrnoException).code === 'EADDRINUSE';

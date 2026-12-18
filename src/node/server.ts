@@ -5,7 +5,9 @@ import type { SessionIndex } from './index-store.js';
 import type { ExportFiles } from './export.js';
 import { Exports, optionsOf } from './exports.js';
 import { NotFound } from './open.js';
+import { search } from './search.js';
 import { OpenSessions } from './sessions.js';
+import { SEARCH_KINDS, type SearchKind } from '../core/search.js';
 import { serveStatic } from './static.js';
 
 export interface ServerOptions {
@@ -13,6 +15,8 @@ export interface ServerOptions {
   viewerDir: string;
   index: SessionIndex;
   exportFiles: ExportFiles;
+  /** Built worker script for search. Without it, search runs in this thread. */
+  searchWorker?: string;
 }
 
 const HOST = '127.0.0.1';
@@ -105,8 +109,33 @@ export async function startServer(opts: ServerOptions): Promise<{ server: Server
       .end(html);
   };
 
+  /** /api/search?q=<text>&kind=<kind>: one JSON line per session with matches, as they are found. */
+  const find = async (url: URL, res: ServerResponse): Promise<void> => {
+    const query = url.searchParams.get('q') ?? '';
+    const wanted = url.searchParams.get('kind') ?? 'all';
+    const kind = (Object.hasOwn(SEARCH_KINDS, wanted) ? wanted : 'all') as SearchKind;
+    await live.list();
+    const stop = new AbortController();
+    res.on('close', () => stop.abort());
+    res.writeHead(200, {
+      'content-type': 'application/x-ndjson; charset=utf-8',
+      'cache-control': 'no-store',
+    });
+    await search(
+      [...opts.index.entries.values()],
+      query,
+      kind,
+      (event) => res.write(JSON.stringify(event) + '\n'),
+      opts.searchWorker
+        ? { signal: stop.signal, workerFile: opts.searchWorker }
+        : { signal: stop.signal },
+    );
+    res.end();
+  };
+
   const api = async (url: URL, res: ServerResponse): Promise<void> => {
     try {
+      if (url.pathname === '/api/search') return await find(url, res);
       await route(url, res);
     } catch (err) {
       const status = err instanceof NotFound ? 404 : 500;

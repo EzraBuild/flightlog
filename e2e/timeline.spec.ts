@@ -157,7 +157,7 @@ test('goes back to the list where it was', async ({ page }) => {
   await page.getByRole('link', { name: 'Replace moment with date-fns' }).click();
   await expect(heading(page)).toHaveText('Replace moment with date-fns');
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
-  await page.getByRole('link', { name: 'All sessions' }).click();
+  await page.getByRole('link', { name: 'All sessions', exact: true }).click();
   await expect(page.getByRole('link', { name: 'Replace moment with date-fns' })).toBeInViewport();
 });
 
@@ -173,7 +173,7 @@ test('explains a session that is gone', async ({ page, consoleMessages }) => {
   await page.goto(`${DEMO}#/session/0123456789abcdef`);
   await expect(heading(page)).toHaveText(/Could not open this session. Its log was deleted/);
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible();
-  await page.getByRole('link', { name: 'All sessions' }).click();
+  await page.getByRole('link', { name: 'All sessions', exact: true }).click();
   await expect(heading(page)).toHaveText(/16 sessions/);
   consoleMessages.length = 0; // The browser reports the 404.
 });
