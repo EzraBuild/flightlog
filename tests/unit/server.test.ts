@@ -19,6 +19,12 @@ writeFileSync(path.join(viewerDir, 'theme.js'), '');
 writeFileSync(path.join(viewerDir, 'assets', 'app-1a2b.js'), '');
 writeFileSync(path.join(tmp, 'secret.txt'), 'outside the viewer folder');
 
+writeFileSync(
+  path.join(tmp, 'template.html'),
+  '<!doctype html><title>x</title><script id="flightreel-data" type="application/json"></script>',
+);
+const files = { template: path.join(tmp, 'template.html'), grammars: path.join(tmp, 'grammars') };
+
 let n = 0;
 let claude: string;
 let index: SessionIndex;
@@ -33,7 +39,7 @@ beforeEach(async () => {
     roots: { claude, codex: none, gemini: none },
     home: path.join(tmp, `home-${n}`),
   });
-  ({ server, url } = await startServer({ port: 0, viewerDir, index }));
+  ({ server, url } = await startServer({ port: 0, viewerDir, index, exportFiles: files }));
 });
 afterEach(() => new Promise((done) => server.close(done)));
 
