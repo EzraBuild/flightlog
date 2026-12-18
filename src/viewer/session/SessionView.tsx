@@ -8,6 +8,7 @@ import { FileTree } from '../replay/FileTree';
 import { PlayerBar } from '../replay/PlayerBar';
 import { useFollow } from '../replay/useFollow';
 import { SPEEDS, usePlayer } from '../replay/usePlayer';
+import type { Speed } from '../../core/replay';
 import { SearchField } from '../ui/SearchField';
 import {
   closedRuns,
@@ -41,10 +42,15 @@ interface SessionViewProps {
   step: string | null;
   /** Link back to the list. Exported files have none. */
   back?: ReactNode;
+  /** Start the replay as soon as the page opens, at its usual speed or at this one. */
+  autoplay?: boolean | Speed;
+  /** Things to do with the session, such as exporting it. */
+  actions?: ReactNode;
 }
 
 /** One session. Used by the local viewer and by exported files. */
-export function SessionView({ detail, source, hrefOf, step, back }: SessionViewProps) {
+export function SessionView(props: SessionViewProps) {
+  const { detail, source, hrefOf, step, back, autoplay = false } = props;
   const { session, agents, home } = detail;
   const { cwd } = session.meta;
   const { rows, levels, openRuns, runs, actions } = useTimeline(session.steps, source, hrefOf);
@@ -67,6 +73,13 @@ export function SessionView({ detail, source, hrefOf, step, back }: SessionViewP
     () => (index === null ? matching : upTo(matching, index)),
     [matching, index],
   );
+  const started = useRef(false);
+  useEffect(() => {
+    if (!autoplay || started.current) return;
+    started.current = true;
+    if (autoplay !== true) player.setSpeed(autoplay);
+    player.toggle();
+  }, [autoplay, player]);
   const { behind, catchUp } = useFollow(index !== null, player.playing && player.speed <= 2);
 
   const [current, setCurrent] = useState<string | null>(step);
@@ -127,7 +140,7 @@ export function SessionView({ detail, source, hrefOf, step, back }: SessionViewP
   return (
     <QueryContext value={query}>
       <main className="page session">
-        <SessionHead detail={detail} back={back} />
+        <SessionHead detail={detail} back={back} actions={props.actions} />
         <SummaryPanel detail={detail} />
         <SessionProblems detail={detail} />
         <div className="rule tools">

@@ -2,6 +2,8 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from 'node:net';
 import { LiveIndex } from './api.js';
 import type { SessionIndex } from './index-store.js';
+import type { ExportFiles } from './export.js';
+import { Exports, optionsOf } from './exports.js';
 import { NotFound } from './open.js';
 import { OpenSessions } from './sessions.js';
 import { serveStatic } from './static.js';
@@ -10,6 +12,7 @@ export interface ServerOptions {
   port: number;
   viewerDir: string;
   index: SessionIndex;
+  exportFiles: ExportFiles;
 }
 
 const HOST = '127.0.0.1';
@@ -62,6 +65,7 @@ function sendJson(res: ServerResponse, status: number, body: unknown): void {
 export async function startServer(opts: ServerOptions): Promise<{ server: Server; url: string }> {
   const live = new LiveIndex(opts.index);
   const open = new OpenSessions();
+  const exports = new Exports(opts.exportFiles);
   let port = opts.port;
 
   const list = async (url: URL, res: ServerResponse): Promise<void> => {
@@ -72,16 +76,33 @@ export async function startServer(opts: ServerOptions): Promise<{ server: Server
     else sendJson(res, 200, sessions);
   };
 
-  /** /api/sessions, /api/sessions/<key>, /api/sessions/<key>/agents/<id> */
+  /**
+   * /api/sessions, /api/sessions/<key>, /api/sessions/<key>/agents/<id>,
+   * /api/sessions/<key>/export (what it removes) and /api/sessions/<key>/export/file
+   */
   const route = async (url: URL, res: ServerResponse): Promise<void> => {
-    const [, , resource, key, agents, agentId, ...rest] = url.pathname.split('/');
+    const [, , resource, key, part, sub, ...rest] = url.pathname.split('/');
     if (resource !== 'sessions' || rest.length) throw new NotFound('Not found');
     if (key === undefined) return list(url, res);
     const entry = await live.find(key);
     if (!entry) throw new NotFound('This session is no longer on this computer.');
-    if (agents === undefined) return sendJson(res, 200, await open.detail(key, entry));
-    if (agents !== 'agents' || !agentId) throw new NotFound('Not found');
-    sendJson(res, 200, await open.subagent(entry, decodeURIComponent(agentId)));
+    if (part === undefined) return sendJson(res, 200, await open.detail(key, entry));
+    if (part === 'agents' && sub) {
+      return sendJson(res, 200, await open.subagent(entry, decodeURIComponent(sub)));
+    }
+    if (part !== 'export') throw new NotFound('Not found');
+    const options = optionsOf(url.searchParams);
+    if (sub === undefined) return sendJson(res, 200, await exports.preview(key, entry, options));
+    if (sub !== 'file') throw new NotFound('Not found');
+    const { html, name } = await exports.run(key, entry, options);
+    res
+      .writeHead(200, {
+        'content-type': 'text/html; charset=utf-8',
+        'content-length': Buffer.byteLength(html),
+        'content-disposition': `attachment; filename="${name}"`,
+        'cache-control': 'no-store',
+      })
+      .end(html);
   };
 
   const api = async (url: URL, res: ServerResponse): Promise<void> => {

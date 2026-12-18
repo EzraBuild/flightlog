@@ -53,6 +53,11 @@ export function SessionPage({ id, step }: { id: string; step: string | null }) {
         hrefOf={hrefOf}
         step={step}
         back={<Back />}
+        actions={
+          <a className="button" href={`#/export/${id}`}>
+            Export
+          </a>
+        }
       />
     );
   }

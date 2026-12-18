@@ -79,6 +79,8 @@ export interface FileChange {
   statsOnly?: boolean;
   /** Hunks were cut to keep memory bounded; counts are still complete. */
   truncated?: boolean;
+  /** The contents were left out of an export on purpose; counts are still complete. */
+  hidden?: boolean;
   /** Counts are estimates (diff gave up on a huge file). */
   approx?: boolean;
   /** Line numbers are unknown (patch formats without them); starts are 0. */

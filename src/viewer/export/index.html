@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <!-- One file that loads nothing and sends nothing: text from logs can never reach the network. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="generator" content="Flightreel" />
+    <title>Flightreel</title>
+    <script>
+      try {
+        const theme = localStorage.getItem('flightreel-theme');
+        if (theme === 'dark' || theme === 'light') document.documentElement.dataset.theme = theme;
+      } catch {
+        // Storage is blocked: follow the system setting.
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script id="flightreel-data" type="application/json"></script>
+    <script type="module" src="./main.tsx"></script>
+  </body>
+</html>

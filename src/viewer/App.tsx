@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useRoute } from './route';
+import { ExportPage } from './session/ExportPage';
 import { SessionPage } from './session/SessionPage';
 import { SessionsPage } from './sessions/SessionsPage';
 import { Logo } from './ui/icons';
@@ -10,7 +11,7 @@ let listScroll = 0;
 
 export function App() {
   const route = useRoute();
-  const key = route.page === 'session' ? route.key : null;
+  const key = route.page === 'list' ? null : `${route.page}/${route.key}`;
   const before = useRef<string | null>(null);
 
   useLayoutEffect(() => {
@@ -39,6 +40,8 @@ export function App() {
       </header>
       {route.page === 'session' ? (
         <SessionPage key={route.key} id={route.key} step={route.step} />
+      ) : route.page === 'export' ? (
+        <ExportPage key={route.key} id={route.key} />
       ) : (
         <SessionsPage />
       )}

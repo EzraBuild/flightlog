@@ -14,7 +14,8 @@ export function normalizePath(p: string): string {
 }
 
 export function isAbsolutePath(p: string): boolean {
-  return p.startsWith('/') || isWinAbs(p);
+  // `~` stands for the home folder in redacted logs.
+  return p.startsWith('/') || p === '~' || p.startsWith('~/') || isWinAbs(p);
 }
 
 /** Case-insensitive comparison for Windows-style paths, exact otherwise. */

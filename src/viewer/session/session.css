@@ -10,11 +10,18 @@
 .session-head h1:focus {
   outline: 0;
 }
+.head-bar {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 36px;
+  margin-bottom: 16px;
+}
 .back {
   display: inline-flex;
   gap: 8px;
   align-items: center;
-  margin-bottom: 20px;
   text-decoration: none;
 }
 .back:hover {

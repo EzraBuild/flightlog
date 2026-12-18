@@ -172,6 +172,9 @@ code {
 .topbar-note {
   margin-left: auto;
 }
+.topbar-note .narrow {
+  display: none;
+}
 .icon-button {
   display: grid;
   place-items: center;
@@ -330,6 +333,9 @@ kbd {
   }
   .topbar-note .wide {
     display: none;
+  }
+  .topbar-note .narrow {
+    display: inline;
   }
 }
 

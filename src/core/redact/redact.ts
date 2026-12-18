@@ -33,8 +33,7 @@ export interface Redaction {
 }
 
 /** RegExp.escape needs Node 24; the package supports Node 22. */
-const escapeRe = (s: string) =>
-  s.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\const marker = (rule: string)');
+const escapeRe = (s: string) => s.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&');
 
 const marker = (rule: string) => (rule === 'email' ? '[email]' : `[redacted:${rule}]`);
 

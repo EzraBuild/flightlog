@@ -63,6 +63,16 @@ export class OpenSession {
     return open;
   }
 
+  /** Load every subagent at any depth, in place. For exports, which need all of them. */
+  async loadAll(steps: Step[] = this.session.steps): Promise<void> {
+    for (const s of steps) {
+      if (s.kind !== 'tool' || !s.subagent?.unloaded) continue;
+      s.subagent.steps = await this.subagentSteps(s.subagent.agentId);
+      delete s.subagent.unloaded;
+      await this.loadAll(s.subagent.steps);
+    }
+  }
+
   /** Steps of one subagent. Its own subagents are listed but not loaded. */
   async subagentSteps(id: string): Promise<Step[]> {
     const known = this.agents.get(id);

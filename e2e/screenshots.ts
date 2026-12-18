@@ -78,6 +78,11 @@ try {
       await page.waitForTimeout(1_200); // The newest file stops glowing.
     });
   }
+  await shoot(demo.url, 'export', 'dark', 'Stop duplicate orders', async (page) => {
+    await openTimeline(page);
+    await page.getByRole('link', { name: 'Export' }).click();
+    await page.getByRole('link', { name: 'Save HTML file' }).waitFor();
+  });
   await shoot(empty.url, 'sessions-empty', 'dark', 'No sessions yet.');
   await shoot(trouble.url, 'sessions-trouble', 'dark', 'damaged lines');
 } finally {
