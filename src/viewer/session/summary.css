@@ -1,0 +1,105 @@
+.summary {
+  padding: 0 var(--gutter) 28px;
+}
+.headline {
+  max-width: 60em;
+  color: var(--dim);
+  font-size: 16px;
+  line-height: 24px;
+}
+.summary-wait {
+  margin-top: 6px;
+  color: var(--faint);
+  font-size: 13px;
+}
+/* Six numbers with corner marks, like the totals of the list. */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0 0;
+}
+.stat {
+  --h: no-repeat border-box linear-gradient(var(--line-strong), var(--line-strong));
+  padding: 13px 16px 12px;
+  border: 1px solid transparent;
+  background:
+    var(--h) left top / 7px 1px,
+    var(--h) left top / 1px 7px,
+    var(--h) right top / 7px 1px,
+    var(--h) right top / 1px 7px,
+    var(--h) left bottom / 7px 1px,
+    var(--h) left bottom / 1px 7px,
+    var(--h) right bottom / 7px 1px,
+    var(--h) right bottom / 1px 7px,
+    linear-gradient(var(--bg), var(--bg)) padding-box,
+    linear-gradient(var(--line), var(--line)) border-box;
+}
+.stat dd {
+  margin-top: 6px;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 26px;
+  white-space: nowrap;
+}
+.stat-note {
+  display: block;
+  overflow: hidden;
+  color: var(--faint);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 18px;
+  text-overflow: ellipsis;
+}
+.cost-details {
+  margin-top: 14px;
+  color: var(--dim);
+  font-size: 13px;
+}
+.cost-details summary {
+  width: max-content;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.cost-details summary:hover {
+  color: var(--text);
+}
+.cost-details .md-table {
+  margin: 12px 0;
+}
+.cost-details :is(td, th) {
+  white-space: nowrap;
+}
+.cost-details td.num {
+  text-align: right;
+}
+.cost-details tbody th {
+  font-weight: 500;
+}
+.cost-details p {
+  max-width: 76ch;
+  line-height: 20px;
+}
+.cost-details a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+@media (width < 1240px) {
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (width < 640px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .headline {
+    font-size: 15px;
+  }
+}

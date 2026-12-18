@@ -1,5 +1,5 @@
 .session-head {
-  padding: 28px var(--gutter) 28px;
+  padding: 28px var(--gutter) 20px;
 }
 .session-head h1 {
   max-width: 24em;

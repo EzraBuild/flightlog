@@ -20,6 +20,7 @@ import {
 } from '../timeline/rows';
 import { Timeline, type TimelineHandle } from '../timeline/Timeline';
 import { SessionHead, SessionProblems } from './SessionHead';
+import { SummaryPanel } from './SummaryPanel';
 import type { SessionSource } from './source';
 import { useTimeline } from './useTimeline';
 import './session.css';
@@ -127,6 +128,7 @@ export function SessionView({ detail, source, hrefOf, step, back }: SessionViewP
     <QueryContext value={query}>
       <main className="page session">
         <SessionHead detail={detail} back={back} />
+        <SummaryPanel detail={detail} />
         <SessionProblems detail={detail} />
         <div className="rule tools">
           <div className="choice" role="group" aria-label="Show">
