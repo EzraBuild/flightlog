@@ -163,7 +163,10 @@
 }
 @media (width < 480px) {
   .player .choice button {
-    padding: 0 7px;
+    /* Big enough to tap: 24 by 24 pixels at least. */
+    min-width: 26px;
+    padding: 0 6px;
+    text-align: center;
   }
   /* The name follows what is visible: "20" on phones, "20x" elsewhere. */
   .times {

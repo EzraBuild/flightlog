@@ -38,6 +38,12 @@ test('a session, its replay and its export have no accessibility problems', asyn
   await check(page, 'export');
 });
 
+test('a session on a phone has no accessibility problems', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSession(page, 'Stop duplicate orders when a webhook is retried');
+  await check(page, 'session on a phone');
+});
+
 test('search has no accessibility problems', async ({ page }) => {
   await page.goto('/#/search');
   await page.getByRole('searchbox').fill('pnpm');
