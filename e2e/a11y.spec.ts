@@ -5,7 +5,8 @@ import { EMPTY, expect, openSession, test } from './fixtures';
 /** WCAG 2.2 A and AA rules, in both themes. */
 async function check(page: Page, name: string) {
   for (const scheme of ['dark', 'light'] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
+    // No fades: a step that is still fading in reads as low contrast.
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
@@ -36,6 +37,12 @@ test('a session, its replay and its export have no accessibility problems', asyn
   await page.getByRole('link', { name: 'Export' }).click();
   await expect(page.getByRole('link', { name: 'Save HTML file' })).toBeVisible();
   await check(page, 'export');
+});
+
+test('a session on a phone has no accessibility problems', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSession(page, 'Stop duplicate orders when a webhook is retried');
+  await check(page, 'session on a phone');
 });
 
 test('search has no accessibility problems', async ({ page }) => {

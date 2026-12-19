@@ -32,7 +32,8 @@ export const step = (page: Page, text: string | RegExp) => steps(page).filter({ 
 export async function openSession(page: Page, title: string, from = DEMO) {
   await page.goto(from);
   await page.getByRole('link', { name: title }).click();
-  await expect(heading(page)).toHaveText(title);
+  // The first open of a session reads its whole log, which is slow on shared CI machines.
+  await expect(heading(page)).toHaveText(title, { timeout: 20_000 });
   await expect(steps(page).first()).toBeVisible();
 }
 

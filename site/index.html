@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <title>Flightreel: replay what your coding agent did</title>
+    <meta
+      name="description"
+      content="Replay any Claude Code, Codex or Gemini CLI session like a video: every prompt, command, diff and error, with tokens and cost. Share one as a single HTML file, with secrets removed. Runs on your computer."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Flightreel: replay what your coding agent did" />
+    <meta
+      property="og:description"
+      content="Every prompt, command, diff and error of an agent session, replayed like a video. Shared as one file, with secrets removed."
+    />
+    <meta property="og:image" content="/og.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link
+      rel="preload"
+      href="/fonts/geist-latin-wght-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="frame">
+      <header class="nav">
+        <a class="brand" href="/" aria-label="Flightreel, home">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none">
+            <rect
+              x="0.5"
+              y="0.5"
+              width="23"
+              height="23"
+              stroke="currentColor"
+              stroke-opacity="0.35"
+            />
+            <path d="M5 7h9M5 12h14M5 17h7" stroke="currentColor" stroke-width="2" />
+            <path d="M16 4v16" stroke="var(--accent)" stroke-width="2" />
+          </svg>
+          Flightreel
+        </a>
+        <nav aria-label="Sections">
+          <a href="#replay">Replay</a>
+          <a href="#features">What you see</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#agents">Agents</a>
+        </nav>
+        <a class="button small" href="/demo.html#/play/2">Open the replay</a>
+      </header>
+
+      <main>
+        <section class="hero" aria-labelledby="title">
+          <p class="label">For Claude Code, Codex and Gemini CLI</p>
+          <h1 id="title">
+            See exactly what your coding agent did.
+            <span class="dim">Replay any session like a video.</span>
+          </h1>
+          <p class="lead">
+            Flightreel reads the logs your agent already saves on your computer and turns each
+            session into a timeline: every prompt, command, diff and error, with tokens and cost.
+            Share one as a single HTML file, with secrets removed.
+          </p>
+          <div class="actions">
+            <a class="button primary" href="#replay">Watch a real replay</a>
+            <a class="button" href="#get">How to get it</a>
+          </div>
+        </section>
+
+        <section id="replay" class="rule section" aria-labelledby="replay-title">
+          <div class="section-head">
+            <p class="label section-label">The real thing</p>
+            <h2 id="replay-title">
+              A real session, replayed.
+              <span class="dim">This is the product, not a picture of it.</span>
+            </h2>
+          </div>
+          <figure class="window">
+            <div class="window-bar">
+              <span class="label">recipes · fix/accented-titles · Claude Code</span>
+              <a class="label" href="/demo.html#/play/2">Open full screen</a>
+            </div>
+            <iframe
+              src="/demo.html#/play/2"
+              title="Replay of a real Claude Code session: fixing accented recipe titles"
+              loading="lazy"
+              sandbox="allow-scripts allow-popups"
+            ></iframe>
+            <figcaption>
+              Claude Code fixing a slug function and numbering duplicate addresses, recorded on
+              December 19, 2026, and exported with Flightreel. It removed 29 home folder paths and
+              an email address by itself. The folder path was shortened afterwards for this page.
+            </figcaption>
+          </figure>
+        </section>
+
+        <section id="features" class="rule section" aria-labelledby="features-title">
+          <div class="section-head">
+            <p class="label section-label">What you see</p>
+            <h2 id="features-title">
+              Everything the agent did. <span class="dim">In order, with the reasons it gave.</span>
+            </h2>
+          </div>
+          <ul class="cards">
+            <li class="card">
+              <p class="label">Timeline</p>
+              <h3>Every step, readable</h3>
+              <p>
+                Prompts, messages, commands with their output, and every edit as a diff with
+                colours. Failures stand out in red. Pauses are marked.
+              </p>
+            </li>
+            <li class="card">
+              <p class="label">Replay</p>
+              <h3>Play it back at 1x to 20x</h3>
+              <p>
+                Long pauses shrink, so an hour of work plays in a minute. Files light up in the file
+                tree as the agent touches them.
+              </p>
+            </li>
+            <li class="card">
+              <p class="label">Cost</p>
+              <h3>Tokens and cost per step</h3>
+              <p>
+                At API list prices, per model, with the sources and the date. A model without a
+                known price says so instead of guessing.
+              </p>
+            </li>
+            <li class="card">
+              <p class="label">Search</p>
+              <h3>"When did it change auth.ts?"</h3>
+              <p>
+                Search every session for a file, a command or a word, and open the answer at the
+                step it happened.
+              </p>
+            </li>
+            <li class="card">
+              <p class="label">Share</p>
+              <h3>One file, works offline</h3>
+              <p>
+                Export a session as a single HTML file with the replay inside. It loads nothing and
+                sends nothing.
+              </p>
+            </li>
+            <li class="card">
+              <p class="label">Subagents</p>
+              <h3>Nothing hidden</h3>
+              <p>
+                Work done by subagents sits under the step that started it. Even sessions with
+                gigabytes of subagent logs open in a moment.
+              </p>
+            </li>
+          </ul>
+        </section>
+
+        <section id="privacy" class="rule section" aria-labelledby="privacy-title">
+          <div class="section-head">
+            <p class="label section-label">Privacy</p>
+            <h2 id="privacy-title">
+              Your logs stay yours. <span class="dim">Sharing is a choice, with a preview.</span>
+            </h2>
+          </div>
+          <ol class="points">
+            <li>
+              <h3>Runs on your computer</h3>
+              <p>
+                Flightreel reads the logs where they are. There is no account and no upload. Nothing
+                leaves your computer unless you export a file yourself.
+              </p>
+            </li>
+            <li>
+              <h3>Secrets removed before you share</h3>
+              <p>
+                Keys, tokens, passwords, values from the project's .env files, email addresses, your
+                user name and home folder. You see the list of what was removed before you save.
+              </p>
+            </li>
+            <li>
+              <h3>Honest about its limits</h3>
+              <p>
+                A password that looks like an ordinary word can't be told apart from text. The
+                export page says so, and asks you to look before you share.
+              </p>
+            </li>
+          </ol>
+        </section>
+
+        <section class="rule section" aria-labelledby="numbers-title">
+          <div class="section-head">
+            <p class="label section-label">Built for long sessions</p>
+            <h2 id="numbers-title">
+              Fast on real histories. <span class="dim">Measured, not promised.</span>
+            </h2>
+          </div>
+          <dl class="stats">
+            <div>
+              <dt class="label">Scrolling</dt>
+              <dd>140 fps</dd>
+              <dd class="note">10,000 steps, any speed</dd>
+            </div>
+            <div>
+              <dt class="label">Export</dt>
+              <dd>1.6 s</dd>
+              <dd class="note">for a 10,000-step session</dd>
+            </div>
+            <div>
+              <dt class="label">Sessions</dt>
+              <dd>104</dd>
+              <dd class="note">8.9 GB of logs, listed in 0.7 s</dd>
+            </div>
+            <div>
+              <dt class="label">Log records</dt>
+              <dd>75 kinds</dd>
+              <dd class="note">every one seen in real logs, tested</dd>
+            </div>
+          </dl>
+          <p class="footnote">Measured on one Windows laptop with its own real agent logs.</p>
+        </section>
+
+        <section id="agents" class="rule section" aria-labelledby="agents-title">
+          <div class="section-head">
+            <p class="label section-label">Agents</p>
+            <h2 id="agents-title">
+              The logs are already there. <span class="dim">Flightreel finds them.</span>
+            </h2>
+          </div>
+          <ul class="agents">
+            <li>
+              <h3>Claude Code</h3>
+              <code>~/.claude/projects</code>
+              <p>
+                Deletes sessions after 30 days by default. Set <code>cleanupPeriodDays</code> to
+                keep them longer.
+              </p>
+            </li>
+            <li>
+              <h3>Codex CLI</h3>
+              <code>~/.codex/sessions</code>
+              <p>Its documentation does not mention deleting sessions.</p>
+            </li>
+            <li>
+              <h3>Gemini CLI</h3>
+              <code>~/.gemini/tmp</code>
+              <p>
+                Deletes sessions after 30 days by default. Set
+                <code>general.sessionRetention</code> to keep them longer.
+              </p>
+            </li>
+          </ul>
+        </section>
+
+        <section id="get" class="rule section get" aria-labelledby="get-title">
+          <div class="section-head">
+            <p class="label section-label">Get it</p>
+            <h2 id="get-title">
+              In private testing now. <span class="dim">Soon one command, no account.</span>
+            </h2>
+          </div>
+          <p class="lead">
+            Flightreel runs with Node.js on Windows, macOS and Linux. It is being tested on real
+            sessions before its first public release. Until then, the replay above is the best way
+            to see it.
+          </p>
+          <div class="actions">
+            <a class="button primary" href="/demo.html#/play/2">Open the replay full screen</a>
+          </div>
+        </section>
+      </main>
+
+      <footer class="rule footer">
+        <span>Flightreel</span>
+        <span class="dim">
+          Not affiliated with Anthropic, OpenAI or Google. Claude Code, Codex and Gemini CLI are
+          their products.
+        </span>
+      </footer>
+    </div>
+  </body>
+</html>
