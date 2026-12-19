@@ -38,6 +38,8 @@ rec('event_msg', { type: 'agent_message', message: 'Rounding now keeps cents. On
 rec('response_item', { type: 'quantum_call', foo: 1 });
 L.push('{"timestamp":"2026-11-03T14:09:00.000Z","type":"event_msg","payload":{"type":"tok');
 rec('event_msg', { type: 'turn_aborted', turn_id: 't2', reason: 'interrupted' });
+rec('event_msg', { type: 'entered_review_mode', target: 'uncommitted changes' });
+rec('event_msg', { type: 'exited_review_mode', review_output: null });
 rec('event_msg', { type: 'task_complete', turn_id: 't1', last_agent_message: 'done' });
 fs.writeFileSync(path.join(root, 'codex/2026/11/03', `rollout-2026-11-03T14-00-00-${CID}.jsonl`), L.join('\n') + '\n');
 

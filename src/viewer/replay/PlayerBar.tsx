@@ -67,8 +67,7 @@ export function PlayerBar({ player, steps }: { player: Player; steps: readonly S
             type="button"
             className="num"
             aria-pressed={s === speed}
-            aria-label={`${s} times speed`}
-            title={`Key ${i + 1}`}
+            title={`${s} times as fast (key ${i + 1})`}
             onClick={() => player.setSpeed(s)}
           >
             {s}

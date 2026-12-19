@@ -25,4 +25,6 @@
 {"timestamp":"2026-11-03T14:00:57.000Z","type":"response_item","payload":{"type":"quantum_call","foo":1}}
 {"timestamp":"2026-11-03T14:09:00.000Z","type":"event_msg","payload":{"type":"tok
 {"timestamp":"2026-11-03T14:01:00.000Z","type":"event_msg","payload":{"type":"turn_aborted","turn_id":"t2","reason":"interrupted"}}
-{"timestamp":"2026-11-03T14:01:03.000Z","type":"event_msg","payload":{"type":"task_complete","turn_id":"t1","last_agent_message":"done"}}
+{"timestamp":"2026-11-03T14:01:03.000Z","type":"event_msg","payload":{"type":"entered_review_mode","target":"uncommitted changes"}}
+{"timestamp":"2026-11-03T14:01:06.000Z","type":"event_msg","payload":{"type":"exited_review_mode","review_output":null}}
+{"timestamp":"2026-11-03T14:01:09.000Z","type":"event_msg","payload":{"type":"task_complete","turn_id":"t1","last_agent_message":"done"}}

@@ -13,7 +13,7 @@ const shown = (page: Page) => steps(page).first();
 test('plays a session to the end at 20x and lights up its files', async ({ page }) => {
   await openSession(page, FEATURED);
   await expect(file(page, 'orders.ts')).toContainText('+10 −4');
-  await page.getByRole('button', { name: '20 times speed' }).click();
+  await page.getByRole('button', { name: '20x', exact: true }).click();
   await play(page).click();
   // It starts from nothing.
   await expect(shown(page)).not.toHaveAttribute('aria-setsize', '25');
@@ -51,7 +51,7 @@ test('steps through with the keyboard, with running counts', async ({ page }) =>
   await expect(file(page, 'orders.ts')).not.toContainText('+');
 
   await key('3');
-  await expect(page.getByRole('button', { name: '5 times speed' })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: '5x', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
@@ -110,7 +110,7 @@ test('works on a phone, with the files folded away', async ({ page }) => {
   await page.getByRole('button', { name: 'Files' }).click();
   await expect(file(page, 'orders.ts')).toBeVisible();
   await page.getByRole('button', { name: 'Files' }).click();
-  await page.getByRole('button', { name: '20 times speed' }).click();
+  await page.getByRole('button', { name: '20', exact: true }).click();
   await play(page).click();
   await expect(position(page)).toHaveAttribute('aria-valuetext', /^Step 25 of 25/, {
     timeout: 15_000,

@@ -87,7 +87,7 @@ test('search in 10,000 steps answers quickly', async ({ page }) => {
 test('a replay of 10,000 steps at 20x stays smooth', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('article').first()).toBeVisible();
-  await page.getByRole('button', { name: '20 times speed' }).click();
+  await page.getByRole('button', { name: '20x', exact: true }).click();
   await page.getByRole('button', { name: 'Play', exact: true }).click();
   const run = await page.evaluate(async (): Promise<Run> => {
     const frame = () => new Promise<number>((r) => requestAnimationFrame(r));
