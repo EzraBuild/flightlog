@@ -5,7 +5,8 @@ import { EMPTY, expect, openSession, test } from './fixtures';
 /** WCAG 2.2 A and AA rules, in both themes. */
 async function check(page: Page, name: string) {
   for (const scheme of ['dark', 'light'] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
+    // No fades: a step that is still fading in reads as low contrast.
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
       .analyze();
