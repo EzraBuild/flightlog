@@ -55,7 +55,6 @@
 .file {
   position: relative;
   color: var(--dim);
-  transition: color 0.3s;
 }
 .file-name {
   flex: 1;
