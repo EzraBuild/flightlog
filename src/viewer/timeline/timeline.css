@@ -5,7 +5,7 @@
   --code-token-string: light-dark(#2f6285, #9fc6de);
   --code-token-string-expression: light-dark(#2f6285, #9fc6de);
   --code-token-constant: light-dark(#6346a8, #c5b4f2);
-  --code-token-comment: light-dark(#6b6b6b, #868686);
+  --code-token-comment: light-dark(#585858, #8f8f8f);
   --code-token-function: light-dark(#000, #fff);
   --code-token-parameter: var(--code-foreground);
   --code-token-punctuation: light-dark(#5c5c5c, #a3a3a3);

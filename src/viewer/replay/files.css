@@ -71,8 +71,12 @@
 .file[data-state='changed'] {
   color: var(--text);
 }
+/* Not touched yet. Fainter than files that were read, and still easy to read. */
 .file[data-state='later'] {
-  color: light-dark(#8a8a8a, #5c5c5c);
+  color: var(--faint);
+}
+.file[data-state='read'] {
+  color: var(--dim);
 }
 .file:hover,
 .file[aria-pressed='true'] {

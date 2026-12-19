@@ -23,6 +23,11 @@ const EVENT_LABEL: Record<string, string> = {
   'api-error': 'API error',
   'stream-error': 'API error',
   'local-command': 'Output',
+  local_command: 'Output',
+  informational: 'Note',
+  scheduled_task_fire: 'Scheduled',
+  model_refusal_fallback: 'Model switch',
+  model_refusal_no_fallback: 'Refused',
 };
 
 export function labelOf(step: Step): string {

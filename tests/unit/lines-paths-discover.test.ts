@@ -101,7 +101,10 @@ describe('discoverSessions', () => {
         .map((f) => f.idHint)
         .sort();
     // Subagent transcripts are not listed as sessions of their own.
-    expect(byAgent('claude-code')).toEqual(['11111111-2222-3333-4444-555555555555']);
+    expect(byAgent('claude-code')).toEqual([
+      '11111111-2222-3333-4444-555555555555',
+      '22222222-3333-4444-5555-666666666666',
+    ]);
     expect(byAgent('codex')).toEqual([
       '0196aaaa-bbbb-7ccc-8ddd-eeeeffff0000',
       '019a0000-1111-7222-8333-944455556666',

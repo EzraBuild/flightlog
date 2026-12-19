@@ -165,6 +165,7 @@
   .player .choice button {
     padding: 0 7px;
   }
+  /* The name follows what is visible: "20" on phones, "20x" elsewhere. */
   .times {
     display: none;
   }

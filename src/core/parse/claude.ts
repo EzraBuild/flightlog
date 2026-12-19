@@ -235,7 +235,7 @@ export class ClaudeParser implements LineParser {
       case 'assistant':
         return this.assistant(rec, ts, line);
       case 'system':
-        return this.system(rec, ts);
+        return this.system(rec, ts, raw as Record<string, unknown>);
       default:
         break;
     }
@@ -568,8 +568,13 @@ export class ClaudeParser implements LineParser {
     if (agentId) step.subagent = { agentId, label: step.title, steps: [], link: 'result' };
   }
 
-  private system(rec: Envelope, ts: number | null): void {
-    const content = typeof rec.content === 'string' ? stripInjected(rec.content) : '';
+  private system(rec: Envelope, ts: number | null, raw: Record<string, unknown>): void {
+    const content =
+      typeof rec.content === 'string'
+        ? stripInjected(rec.content)
+            .replace(/<\/?local-command-std(?:out|err)>/g, '')
+            .trim()
+        : '';
     switch (rec.subtype) {
       case 'compact_boundary': {
         const step = this.b.add({
@@ -590,7 +595,7 @@ export class ClaudeParser implements LineParser {
           ts,
           subtype: 'api-error',
           level: 'warning',
-          text: { text: content || 'API error (retried)' },
+          text: { text: content || apiErrorText(raw) },
         });
         return;
       case 'turn_duration':
@@ -625,4 +630,12 @@ export class ClaudeParser implements LineParser {
     this.pendingUsage.clear();
     return this.b.finish();
   }
+}
+
+/** "API error, retry 2 of 10" from the retry fields of an api_error record. */
+function apiErrorText(r: Record<string, unknown>): string {
+  const attempt = num(r.retryAttempt);
+  const max = num(r.maxRetries);
+  if (attempt === undefined) return 'API error (retried)';
+  return `API error, retry ${attempt}${max === undefined ? '' : ` of ${max}`}`;
 }

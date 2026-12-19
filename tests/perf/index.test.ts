@@ -10,7 +10,8 @@ import { agentRoots } from '../../src/node/discover';
 import { SessionIndex } from '../../src/node/index-store';
 import { writeSessions } from '../support/synthetic';
 
-const BUDGET_MS = 2_000;
+// Shared CI machines are slower and noisy, so the limit there is looser.
+const BUDGET_MS = process.env.CI ? 4_000 : 2_000;
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'flightreel-perf-'));
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 const built = path.join(import.meta.dirname, '../../dist/worker.mjs');
