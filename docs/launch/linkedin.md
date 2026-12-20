@@ -11,6 +11,6 @@ Two things mattered most to me:
 
 For team leads, it answers "what did the agent actually do here?" in a minute instead of an afternoon.
 
-Try the replay of a real session: SITE
+Try the replay of a real session: https://flightreel.vercel.app
 
 (GIF: replay.gif)

@@ -12,7 +12,7 @@ Nothing here has been posted. Post only after Flightreel is on npm, so that `npx
 | `reddit-chatgptcoding.md` | r/ChatGPTCoding |
 
 Before posting:
-- Replace `SITE` with the address of the landing page and check that the replay on it plays.
+- The drafts link to https://flightreel.vercel.app. Check that the replay on it plays on the day.
 - Make the repository public or remove the GitHub link, whichever is true by then.
 - Read each subreddit's rules in its sidebar on the day. Reddit could not be read automatically on 2026-12-19, so the notes in the Reddit drafts come from other sites.
 - Be there to answer comments for the first few hours.
