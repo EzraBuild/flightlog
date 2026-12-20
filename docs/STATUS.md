@@ -1,11 +1,12 @@
 # Status
 
-Last updated: 2026-12-17
+Last updated: 2026-12-20
 
 ## Done
+- **Landing page live:** https://flightreel.vercel.app (Vercel project "flightreel", Hobby plan, deployed from `site/` on 2026-12-20). It plays a real Claude Code session, exported with Flightreel. Security headers from `site/vercel.json` are served. Redeploy: `vercel deploy site --prod --project flightreel`.
 - Competition check: `docs/COMPETITION.md`. Nothing does all of v1; agentvcr, claude-replay and agentsview each cover part of it.
 - Private repo `EzraBuild/flightlog`, `v1` milestone with 14 issues in build order. `main` only changes through pull requests.
-- CI: typecheck, lint, format, build; unit tests on Linux, macOS and Windows; browser tests on Linux. `scripts/merge`.
+- CI: typecheck, lint, format, build; unit tests, budgets and browser tests on Linux, macOS and Windows; frame times on Linux. `scripts/merge`.
 - Spike #2, formats: Claude Code, Codex and Gemini CLI parsers. All 103 real local sessions parse with zero crashes, and tool calls, line counts, output tokens and subagents match an independent recount of the raw logs exactly (#17, #19). See `docs/spikes/formats.md`.
 - Spike #3, diffs: diffs from Edit/Write/MultiEdit, Claude Code command diffs, Codex apply_patch and Gemini edits. See `docs/spikes/diffs.md`.
 - Spike #4, scale: 500 sessions list in 0.9 s the first time and 0.1 to 0.3 s after that. A session with 5.3 GB of subagents opens in 0.2 s. 10,000 steps scroll at over 100 fps on the dev machine. See `docs/spikes/scale.md`.
@@ -24,8 +25,10 @@ Last updated: 2026-12-17
 - Local server: answers only to its own address, refuses requests from other websites, and the page can load or contact nothing else.
 
 ## Not done
-- Everything else in the v1 milestone. All v1 issues are done or in their last pull request. Live mode's git snapshots (optional) are left for later.
-- The session list was checked in the installed Chrome at 1440, 1024 and 390 px with a clean console, but through Playwright. Claude in Chrome could not open local addresses on 2026-12-17 (the tab shows an error page and never contacts the server).
+- `flightreel hooks install` (git snapshots through Claude Code hooks, optional in v1) is not built.
+- Not on npm: the package is `private` until Ezra says to publish, so `npx flightreel` does not work yet. The landing page and README say so.
+- Browser checks were done in the installed Chrome through Playwright, at 1440, 1024 and 390 px with a clean console. Claude in Chrome could not open local addresses on 2026-12-17 and was not connected on 2026-12-19.
+- Search has no index: a full search reads every main log (11 to 29 s on 3.2 GB). Subagents are not searched.
 
 ## Risks
 - Search reads every main log each time (no full-text index yet), so it takes seconds to tens of seconds on large histories. Steps of subagents are not searched.
@@ -43,3 +46,8 @@ Last updated: 2026-12-17
 - **Name:** the product is now called Flightreel (#25). `flightreel` is free on npm but not reserved, so someone else could take it until the first publish. The package stays `private` until Ezra says to publish.
 - **Optional:** buy flightreel.dev ($11.18 a year on 2026-12-17). Not bought.
 - **Trademark check** for "Flightreel" has not been done.
+- **Publish to npm** when ready: remove `"private": true`, choose a licence (now `UNLICENSED`), then `npm publish`. Until then someone else can take the name. After publishing, put `npx flightreel` on the landing page.
+- **Make the GitHub repo public** or not; the launch drafts link only to the site.
+- **Launch posts:** drafts in `docs/launch/`, nothing posted. Read each subreddit's rules on the day.
+- **Vercel plan:** the site is on the free Hobby plan, which Vercel's terms limit to personal, non-commercial use (https://vercel.com/terms, https://vercel.com/docs/limits/fair-use-guidelines). Flightreel is free and unpublished now; if it becomes commercial, move the project to Pro. A custom domain (such as flightreel.dev) can be added in the project settings once bought.
+- **Real credentials in your own logs:** while testing redaction, real-looking keys and tokens were found in the dev machine's session logs (not checked whether they still work). Rotate any that are still in use.

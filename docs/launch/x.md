@@ -24,4 +24,4 @@ Also in there:
 - subagents under the step that started them
 - live updates while the agent works
 
-SITE
+https://flightreel.vercel.app

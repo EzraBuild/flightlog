@@ -16,6 +16,6 @@ Codex, Claude Code and Gemini CLI all save every session on your computer, but r
 
 It runs locally (`npx flightreel`), with no account and no upload.
 
-Replay of a real session: SITE
+Replay of a real session: https://flightreel.vercel.app
 
 Which agents should it read next?
