@@ -3,6 +3,8 @@ import { ClaudeParser } from '../core/parse/claude.js';
 import { CodexParser } from '../core/parse/codex.js';
 import { readGemini } from './gemini.js';
 import { readLines } from './lines.js';
+import { flightreelHome } from './home.js';
+import { attachSnapshots } from './snapshots.js';
 import { attachClaudeSubagents } from './subagents.js';
 
 export interface LoadOptions {
@@ -29,5 +31,6 @@ export async function loadSession(opts: LoadOptions): Promise<Session> {
   await readLines(file, parser);
   const session = parser.finish();
   if (opts.subagents !== false) await attachClaudeSubagents(session, parser.seen);
+  attachSnapshots(session.steps, session.meta.sessionId, flightreelHome());
   return session;
 }

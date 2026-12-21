@@ -86,7 +86,7 @@ export interface FileChange {
   /** Line numbers are unknown (patch formats without them); starts are 0. */
   noLineNumbers?: boolean;
   /** Where the diff came from, for transparency in the UI. */
-  source: 'patch' | 'computed' | 'reported';
+  source: 'patch' | 'computed' | 'reported' | 'snapshot';
 }
 
 export type ToolCategory =

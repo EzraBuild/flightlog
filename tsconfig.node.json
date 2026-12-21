@@ -5,6 +5,15 @@
     "types": ["node"],
     "allowImportingTsExtensions": true
   },
-  "include": ["src/core", "src/node", "src/cli", "tests", "e2e", "scripts", "*.config.ts"],
+  "include": [
+    "src/core",
+    "src/node",
+    "src/cli",
+    "src/hook",
+    "tests",
+    "e2e",
+    "scripts",
+    "*.config.ts"
+  ],
   "exclude": ["tests/perf/scroll"]
 }

@@ -45,6 +45,9 @@ flightreel export latest        save the newest session as one HTML file
 flightreel export <id> -o a.html
 flightreel export <id> --no-file-contents   line counts only, no file contents
 flightreel export <id> --no-subagents       leave the steps of subagents out
+flightreel hooks install        also record what shell commands change (Claude Code)
+flightreel hooks uninstall      remove those hooks again
+flightreel hooks status
 ```
 
 `<id>` can be a log file path, a session id or its first characters, or `latest`.
@@ -52,6 +55,12 @@ flightreel export <id> --no-subagents       leave the steps of subagents out
 Keys in a session: `j` and `k` (or the arrow keys on a step) move between steps, Enter opens one, `/` searches. In a replay: space plays and pauses, the left and right arrows step, `1` to `5` choose the speed, Escape shows all steps again.
 
 An exported file opens at a step with `#/session/<key>/<step>`, and `#/play` (or `#/play/20` for 20x) starts the replay right away.
+
+## Changes made by shell commands
+
+Agents change files with their edit tools, which the log shows as diffs, but also with shell commands such as `sed`, formatters or code generators, which it does not. `flightreel hooks install` adds two hooks for Bash to Claude Code's user settings (`~/.claude/settings.json`, backed up first). Before and after each command in a git repository, the hook records the files as a git tree, using a copy of the index, so your staged changes, stash and branches are not touched. When the trees differ, the diff is kept in `~/.flightreel/snapshots` and shows up on that command in the timeline, in the file tree and in exports.
+
+It adds a little time to each command, mostly `git add` on the copy of the index. `flightreel hooks uninstall` removes exactly these hooks; other settings stay as they are.
 
 ## Privacy
 

@@ -5,7 +5,9 @@ import { CodexParser } from '../core/parse/codex.js';
 import { computeStats, mergeSubagent, type Stats } from '../core/stats.js';
 import type { SessionFile } from './discover.js';
 import { readGemini } from './gemini.js';
+import { flightreelHome } from './home.js';
 import { readLines } from './lines.js';
+import { attachSnapshots } from './snapshots.js';
 import { listSubagents, mapLimit, readSubagents } from './subagents.js';
 
 export type SummaryMeta = Omit<SessionMeta, 'file' | 'id' | 'agent'>;
@@ -68,9 +70,14 @@ export async function scanSession(f: SessionFile): Promise<SessionSummary> {
   }
   const parser = newParser(f.agent, f.file, f.idHint);
   await readLines(f.file, parser);
-  const out = summary(parser.finish());
-  if (!(parser instanceof ClaudeParser)) return out;
+  const main = parser.finish();
+  if (!(parser instanceof ClaudeParser)) return summary(main);
+  // File changes of shell commands, recorded by the snapshot hook.
+  const home = flightreelHome();
+  attachSnapshots(main.steps, main.meta.sessionId, home);
+  const out = summary(main);
   const errors = await readSubagents(f.file, parser.seen, ({ id, session }) => {
+    attachSnapshots(session.steps, main.meta.sessionId, home);
     const stats = computeStats(session.steps);
     mergeSubagent(out.stats, stats);
     out.subagents[id] = stats;

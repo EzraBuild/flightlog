@@ -3,7 +3,9 @@ import { ClaudeParser } from '../core/parse/claude.js';
 import type { SeenRecords } from '../core/parse/common.js';
 import type { SessionFile } from './discover.js';
 import { readLines } from './lines.js';
+import { flightreelHome } from './home.js';
 import { loadSession } from './load.js';
+import { attachSnapshots } from './snapshots.js';
 import {
   insertByTime,
   listSubagents,
@@ -54,11 +56,9 @@ export class OpenSession {
 
     const parser = new ClaudeParser({ file: f.file, fallbackSessionId: f.idHint });
     await readLines(f.file, parser);
-    const open = new OpenSession(
-      parser.finish(),
-      new Map(listed.map((a) => [a.id, a])),
-      parser.seen,
-    );
+    const session = parser.finish();
+    attachSnapshots(session.steps, session.meta.sessionId, flightreelHome());
+    const open = new OpenSession(session, new Map(listed.map((a) => [a.id, a])), parser.seen);
     await open.linkChildren(null, open.session.steps);
     return open;
   }
@@ -112,6 +112,8 @@ export class OpenSession {
     const parser = new ClaudeParser({ file: agent.file, agentId: agent.id, inherited });
     await readLines(agent.file, parser);
     const { steps } = parser.finish();
+    // The hook gives commands of subagents the session's own id.
+    attachSnapshots(steps, this.session.meta.sessionId, flightreelHome());
     await this.linkChildren(agent.id, steps);
     return { steps, seen: parser.seen };
   }
