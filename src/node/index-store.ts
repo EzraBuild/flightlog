@@ -1,5 +1,4 @@
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
-import os from 'node:os';
 import path from 'node:path';
 import type { EntryState } from '../core/api.js';
 import {
@@ -9,6 +8,7 @@ import {
   type FolderProblem,
   type SessionFile,
 } from './discover.js';
+import { flightreelHome } from './home.js';
 import { scanAll } from './pool.js';
 import { fingerprint, peekSession, type SessionSummary, type SummaryMeta } from './scan.js';
 import { mapLimit } from './subagents.js';
@@ -44,8 +44,7 @@ const MIN_WAIT_MS = 15_000;
 /** ...and spend at most a tenth of the time on reading it. */
 const WAIT_FACTOR = 10;
 
-export const flightreelHome = (env: NodeJS.ProcessEnv = process.env): string =>
-  env.FLIGHTREEL_HOME || path.join(os.homedir(), '.flightreel');
+export { flightreelHome };
 
 export interface IndexOptions {
   roots?: AgentRoots;

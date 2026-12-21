@@ -7,6 +7,9 @@ import { SessionIndex } from '../node/index-store.js';
 import { openBrowser } from '../node/open-browser.js';
 import { exportFiles } from '../node/export.js';
 import { exportCommand } from './export-command.js';
+import { hooksCommand } from './hooks-command.js';
+import { claudeSettings } from '../node/hooks.js';
+import { flightreelHome } from '../node/home.js';
 import { startServer } from '../node/server.js';
 
 const DEFAULT_PORT = 4747;
@@ -15,6 +18,7 @@ const PORT_TRIES = 10;
 
 const HELP = `Usage: flightreel [options]
        flightreel export <session> [options]
+       flightreel hooks <install | uninstall | status>
 
 See what your AI coding agent did. Reads the session logs of Claude Code, Codex
 and Gemini CLI on this computer and shows them in your browser. Nothing is sent
@@ -26,7 +30,8 @@ Options:
   -v, --version  Print the version
   -h, --help     Print this help
 
-Run "flightreel export --help" to see how to save a session as one HTML file.`;
+Run "flightreel export --help" to see how to save a session as one HTML file,
+and "flightreel hooks" to also see the files that shell commands change.`;
 
 function fail(message: string, code: number): never {
   console.error(`flightreel: ${message}`);
@@ -50,6 +55,15 @@ function readArgs() {
 
 const dist = path.dirname(fileURLToPath(import.meta.url));
 const index = new SessionIndex({ workerFile: path.join(dist, 'worker.mjs') });
+
+if (process.argv[2] === 'hooks') {
+  const paths = {
+    settings: claudeSettings(),
+    home: flightreelHome(),
+    script: path.join(dist, 'hook.mjs'),
+  };
+  process.exit(hooksCommand(process.argv.slice(3), paths));
+}
 
 if (process.argv[2] === 'export') {
   process.exit(await exportCommand(process.argv.slice(3), exportFiles(dist), index));
