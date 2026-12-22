@@ -38,3 +38,20 @@ test('says when nothing is found', async ({ page }) => {
   await page.getByRole('searchbox').fill('no-such-thing-anywhere');
   await expect(page.getByRole('status')).toHaveText(/^Nothing found\./);
 });
+
+test('finds a command inside a subagent and opens the subagent at it', async ({ page }) => {
+  // The list reads every session first; that also builds the search index.
+  await page.goto('/');
+  await expect(page.getByRole('row')).not.toHaveCount(0);
+  await expect(page.getByRole('progressbar')).toHaveCount(0, { timeout: 20_000 });
+  await page.getByRole('link', { name: 'Search all sessions' }).click();
+  await page.getByRole('button', { name: 'Commands' }).click();
+  await page.getByRole('searchbox').fill('git log --oneline');
+  await expect(page.getByRole('status')).toHaveText(/^1 step in 1 session\./);
+  await page.getByRole('link', { name: /git log --oneline -5/ }).click();
+  await expect(heading(page)).toHaveText('Stop duplicate orders when a webhook is retried');
+  await expect(page.getByRole('button', { name: 'Hide its steps' })).toBeVisible();
+  const target = step(page, "git log --oneline -5 -- 'src/**/webhook*'");
+  await expect(target).toBeInViewport();
+  await expect(target).toHaveAttribute('data-current', 'true');
+});
