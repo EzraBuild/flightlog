@@ -49,6 +49,7 @@ describe.skipIf(process.env.FLIGHTREEL_LOCAL !== '1')('real sessions that grow',
       try {
         const files = (await discoverSessions()).filter((f) => f.agent !== 'gemini');
         let different = 0;
+        let staleJson = 0;
         let wholeAgain = 0;
         const costs: object[] = [];
         for (const [i, f] of files.entries()) {
@@ -71,14 +72,27 @@ describe.skipIf(process.env.FLIGHTREEL_LOCAL !== '1')('real sessions that grow',
           const most = Math.max(half, size - 50_000);
           await copyRange(f.file, copy, 0, half);
           const open = await OpenSession.open(copied);
+          // The JSON kept per step must always equal a fresh one.
+          const freshJson = () => open.session.steps.map((s) => JSON.stringify(s));
+          const check = (kept: string[]) => {
+            const now = freshJson();
+            if (kept.length !== now.length || kept.some((j, k) => j !== now[k])) staleJson++;
+          };
+          check(open.stepJson());
           await copyRange(f.file, copy, half, most);
           if (!(await open.grow())) wholeAgain++;
-          const before = open.session.steps.map((s) => JSON.stringify(s));
+          const before = open.stepJson();
+          check(before);
           await copyRange(f.file, copy, most, size);
+          // One update: read what was added, and the JSON to compare with the page's version.
           const t = performance.now();
           if (!(await open.grow())) wholeAgain++;
-          const growMs = performance.now() - t;
-          const after = open.session.steps.map((s) => JSON.stringify(s));
+          const after = open.stepJson();
+          const updateMs = performance.now() - t;
+          check(after);
+          const t2 = performance.now();
+          freshJson();
+          const allJsonMs = performance.now() - t2;
           let from = 0;
           while (from < Math.min(before.length, after.length) && before[from] === after[from])
             from++;
@@ -87,7 +101,8 @@ describe.skipIf(process.env.FLIGHTREEL_LOCAL !== '1')('real sessions that grow',
           costs.push({
             mb: size / 1e6,
             steps: after.length,
-            growMs,
+            updateMs,
+            allJsonMs,
             sentKb: sent / 1e3,
             allMb: all / 1e6,
           });
@@ -103,8 +118,11 @@ describe.skipIf(process.env.FLIGHTREEL_LOCAL !== '1')('real sessions that grow',
               JSON.stringify(c, (_k, v) => (typeof v === 'number' ? Math.round(v * 10) / 10 : v)),
             ),
           );
-        console.log(JSON.stringify({ sessions: files.length, different, wholeAgain, largest }));
+        console.log(
+          JSON.stringify({ sessions: files.length, different, wholeAgain, staleJson, largest }),
+        );
         expect(different).toBe(0);
+        expect(staleJson).toBe(0);
         expect(wholeAgain).toBe(0);
       } finally {
         rmSync(tmp, { recursive: true, force: true });

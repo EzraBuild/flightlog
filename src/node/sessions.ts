@@ -89,8 +89,8 @@ export class OpenSessions {
     if (since !== null && since === (await this.print(entry))) return null;
     const { open, print } = await this.current(entry);
     if (since === print) return null;
-    const { meta, warnings, steps } = open.session;
-    const json = steps.map((s) => JSON.stringify(s));
+    const { meta, warnings } = open.session;
+    const json = open.stepJson();
     const last = this.sent.get(entry.file.file);
     this.sent.set(entry.file.file, { print, steps: json });
     const head = JSON.stringify(this.head(key, entry, open, print)).slice(0, -1);
