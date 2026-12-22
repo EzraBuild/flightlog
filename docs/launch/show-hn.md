@@ -4,7 +4,7 @@
 
 Show HN: Flightreel – replay what your AI coding agent did
 
-**Link:** https://flightreel.vercel.app
+**Link:** https://flightreel.pages.dev
 
 **Text:**
 
