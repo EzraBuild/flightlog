@@ -9,6 +9,7 @@ import {
   SessionBuilder,
   str,
   stripInjected,
+  type HiddenUsage,
   type LineParser,
   type ParserOptions,
   type SeenRecords,
@@ -623,12 +624,19 @@ export class ClaudeParser implements LineParser {
     }
   }
 
+  /** Responses with usage and no visible step. From the end, so earlier positions stay valid. */
+  private hidden(): HiddenUsage[] {
+    return [...this.pendingUsage].reverse().map(([key, h]) => ({ ...h, key }));
+  }
+
+  snapshot(): Session {
+    return this.b.snapshot(this.hidden());
+  }
+
   finish(): Session {
-    // Insert from the end so earlier positions stay valid.
-    const hidden = [...this.pendingUsage.values()].reverse();
-    for (const h of hidden) this.b.addHidden(h.usage, h.ts, h.model, h.at);
+    const session = this.b.finish(this.hidden());
     this.pendingUsage.clear();
-    return this.b.finish();
+    return session;
   }
 }
 

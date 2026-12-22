@@ -56,6 +56,7 @@ export function SessionView(props: SessionViewProps) {
   const { cwd } = session.meta;
   const { rows, levels, openRuns, runs, actions, openAgents } = useTimeline(
     session.steps,
+    agents,
     source,
     hrefOf,
   );

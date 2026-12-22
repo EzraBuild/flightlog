@@ -12,7 +12,15 @@ export interface LineSink {
 export interface ReadResult {
   /** Bytes consumed, up to and including the last complete line. */
   bytes: number;
+  /** Number of the last line read. */
   lines: number;
+}
+
+export interface ReadOptions {
+  /** Number of the first line read, when reading on from an earlier read. Default 1. */
+  firstLine?: number;
+  /** Leave out a last line without a newline: the agent may be writing it right now. */
+  completeOnly?: boolean;
 }
 
 /**
@@ -26,11 +34,12 @@ export async function readLines(
   sink: LineSink,
   start = 0,
   maxBytes = Infinity,
+  opts: ReadOptions = {},
 ): Promise<ReadResult> {
   const end = start + maxBytes - 1; // inclusive
   const stream = createReadStream(file, { start, end, highWaterMark: 1 << 20 });
   let pending: Buffer[] = [];
-  let lineNo = 0;
+  let lineNo = (opts.firstLine ?? 1) - 1;
   let consumed = start;
 
   const emit = (buf: Buffer) => {
@@ -49,6 +58,8 @@ export async function readLines(
     while (nl !== -1) {
       const piece = chunk.subarray(from, nl);
       if (pending.length) {
+        // A line that started in an earlier chunk: its bytes there count too.
+        for (const p of pending) consumed += p.length;
         pending.push(piece);
         emit(Buffer.concat(pending));
         pending = [];
@@ -59,7 +70,7 @@ export async function readLines(
     }
     if (from < chunk.length) pending.push(chunk.subarray(from));
   }
-  if (pending.length) {
+  if (pending.length && !opts.completeOnly) {
     const last = Buffer.concat(pending);
     emit(last);
     // Not counted as consumed: an incremental reader will re-read it once complete.

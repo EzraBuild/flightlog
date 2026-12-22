@@ -538,6 +538,10 @@ export class CodexParser implements LineParser {
     this.sinceTokens = [];
   }
 
+  snapshot(): Session {
+    return this.b.snapshot();
+  }
+
   finish(): Session {
     return this.b.finish();
   }

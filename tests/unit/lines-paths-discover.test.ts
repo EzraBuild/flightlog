@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -29,8 +29,10 @@ describe('readLines', () => {
     const big = 'x'.repeat(3 * 1024 * 1024);
     writeFileSync(f, `{"big":"${big}"}\n{"small":1}\n`);
     const lens: number[] = [];
-    await readLines(f, { push: (l) => lens.push(l.length) });
+    const r = await readLines(f, { push: (l) => lens.push(l.length) });
     expect(lens).toEqual([big.length + 10, 11]);
+    // Every byte counts, also of lines that span several reads.
+    expect(r.bytes).toBe(statSync(f).size);
   });
 
   it('skips lines by prefix without decoding them', async () => {
@@ -58,6 +60,26 @@ describe('readLines', () => {
     const got: string[] = [];
     await readLines(f, { push: (l) => got.push(l) }, 8);
     expect(got).toEqual(['{"n":2}']);
+  });
+
+  it('reads on from an earlier read, leaving out a line still being written', async () => {
+    const f = path.join(tmp, 'growing.jsonl');
+    writeFileSync(f, '{"n":1}\n{"n":2}\n{"n":');
+    const got: [string, number][] = [];
+    const sink = { push: (l: string, n: number) => got.push([l, n]) };
+    const first = await readLines(f, sink, 0, Infinity, { completeOnly: true });
+    expect(first).toEqual({ bytes: 16, lines: 2 });
+    writeFileSync(f, '{"n":1}\n{"n":2}\n{"n":3}\n');
+    const next = await readLines(f, sink, first.bytes, Infinity, {
+      completeOnly: true,
+      firstLine: first.lines + 1,
+    });
+    expect(next).toEqual({ bytes: 24, lines: 3 });
+    expect(got).toEqual([
+      ['{"n":1}', 1],
+      ['{"n":2}', 2],
+      ['{"n":3}', 3],
+    ]);
   });
 });
 

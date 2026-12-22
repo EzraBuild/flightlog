@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -193,6 +193,57 @@ describe('OpenSession', () => {
     const inner = tools(await open.subagentSteps('a1'))[0]!.subagent!;
     expect(inner).toMatchObject({ agentId: 'a2', unloaded: true, steps: [] });
     await expect(open.subagentSteps('nope')).rejects.toThrow('No subagent nope');
+  });
+
+  it('reads only what was added, and gives what opening it again gives', async () => {
+    const file = path.join(tmp, 'growing.jsonl');
+    const dir = path.join(file.replace(/\.jsonl$/, ''), 'subagents');
+    const add = (f: string, rows: object[]) =>
+      appendFileSync(f, rows.map((r) => JSON.stringify(r) + '\n').join(''));
+    const f = { agent: 'claude-code' as const, file, size: 1, mtimeMs: 1, idHint: 's' };
+    add(file, [call('m1', 't1', 'Agent', { description: 'outer' })]);
+    const open = await OpenSession.open(f);
+    const same = async () => {
+      expect(await open.grow()).toBe(true);
+      const fresh = await OpenSession.open(f);
+      expect(open.session).toEqual(fresh.session);
+      expect(open.parents()).toEqual(fresh.parents());
+      for (const id of fresh.parents().keys()) {
+        expect(await open.subagentSteps(id)).toEqual(await fresh.subagentSteps(id));
+      }
+    };
+
+    // The agent starts a subagent, which runs a command.
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(path.join(dir, 'agent-a1.meta.json'), JSON.stringify(meta('t1', 1)));
+    add(path.join(dir, 'agent-a1.jsonl'), [call('b1', 't2', 'Bash', { command: 'ls' })]);
+    add(file, [started('m2', 't1', 'a1')]);
+    await same();
+    const before = open.agentPrint('a1');
+    expect(tools(await open.subagentSteps('a1'))[0]!.status).toBe('pending');
+    // The command ends.
+    add(path.join(dir, 'agent-a1.jsonl'), [result('b2', 't2')]);
+    await same();
+    expect(open.agentPrint('a1')).not.toBe(before);
+    expect(tools(await open.subagentSteps('a1'))[0]!.status).toBe('ok');
+    // A subagent without metadata yet shows up once it has some.
+    add(path.join(dir, 'agent-a2.jsonl'), [call('c1', 't3', 'Bash', { command: 'pwd' })]);
+    expect(await open.grow()).toBe(true);
+    expect(open.parents().has('a2')).toBe(false);
+    writeFileSync(path.join(dir, 'agent-a2.meta.json'), JSON.stringify(meta('t9', 1)));
+    await same();
+    expect(open.parents().has('a2')).toBe(true);
+    // A command that never got its result, long ago: interrupted, until the result comes.
+    add(file, [call('m3', 't4', 'Bash', { command: 'sleep 9' }), call('m4', 't5', 'Read', {})]);
+    await same();
+    expect(tools(open.session.steps).find((t) => t.toolId === 't4')!.status).toBe('interrupted');
+    add(file, [result('m5', 't4')]);
+    await same();
+    expect(tools(open.session.steps).find((t) => t.toolId === 't4')!.status).toBe('ok');
+
+    // A log that was rewritten, not added to, is opened again.
+    writeFileSync(file, JSON.stringify(call('m1', 't1', 'Agent', {})) + '\n');
+    expect(await open.grow()).toBe(false);
   });
 });
 

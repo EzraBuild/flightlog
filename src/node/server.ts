@@ -56,7 +56,10 @@ function isTrusted(req: IncomingMessage, port: number): boolean {
 }
 
 function sendJson(res: ServerResponse, status: number, body: unknown): void {
-  const text = JSON.stringify(body);
+  sendText(res, JSON.stringify(body), status);
+}
+
+function sendText(res: ServerResponse, text: string, status = 200): void {
   res
     .writeHead(status, {
       'content-type': 'application/json; charset=utf-8',
@@ -92,10 +95,9 @@ export async function startServer(opts: ServerOptions): Promise<{ server: Server
     if (!entry) throw new NotFound('This session is no longer on this computer.');
     if (part === undefined) {
       // The page asks every few seconds whether the agent has written more.
-      const since = url.searchParams.get('since');
-      if (since !== null && since === (await open.print(entry)))
-        return void res.writeHead(204).end();
-      return sendJson(res, 200, await open.detail(key, entry));
+      const body = await open.answer(key, entry, url.searchParams.get('since'));
+      if (body === null) return void res.writeHead(204).end();
+      return sendText(res, body);
     }
     if (part === 'agents' && sub) {
       return sendJson(res, 200, await open.subagent(entry, decodeURIComponent(sub)));

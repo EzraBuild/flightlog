@@ -1,9 +1,23 @@
-import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { request, type IncomingHttpHeaders, type Server } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SessionDetail, SessionList, SubagentDetail } from '../../src/core/api';
+import {
+  applyChange,
+  isChange,
+  type SessionChange,
+  type SessionDetail,
+  type SessionList,
+  type SubagentDetail,
+} from '../../src/core/api';
 import { SessionIndex } from '../../src/node/index-store';
 import { browserCommand } from '../../src/node/open-browser';
 import { startServer } from '../../src/node/server';
@@ -152,6 +166,74 @@ describe('GET /api/sessions/<key>', () => {
     expect((JSON.parse(changed.body) as SessionDetail).print).not.toBe(first.print);
   });
 
+  it('sends only the steps that are new or changed since the version the page has', async () => {
+    const { key } = (await list()).sessions[0]!;
+    const first = await detail(key);
+    const { file, sessionId, cwd } = first.session.meta;
+    const at = Date.parse('2030-01-01T00:00:00Z');
+    const add = (r: object) =>
+      appendFileSync(file, JSON.stringify({ sessionId, cwd, ...r }) + '\n');
+    const since = async (version: SessionDetail) => {
+      const reply = await get(`/api/sessions/${key}?since=${encodeURIComponent(version.print!)}`);
+      return JSON.parse(reply.body) as SessionDetail | SessionChange;
+    };
+    const n = first.session.steps.length;
+
+    add({
+      type: 'assistant',
+      uuid: 'call',
+      timestamp: new Date(at).toISOString(),
+      message: {
+        id: 'msg_call',
+        model: 'claude-opus-5-5',
+        content: [
+          { type: 'tool_use', id: 'tool-1', name: 'Bash', input: { command: 'pnpm test' } },
+        ],
+      },
+    });
+    const one = await since(first);
+    expect(isChange(one)).toBe(true);
+    if (!isChange(one)) return;
+    expect(one.change).toMatchObject({ from: n, total: n + 1 });
+    expect(one.change.steps).toMatchObject([{ kind: 'tool', status: 'pending' }]);
+    const second = applyChange(first, one)!;
+    expect(second).toEqual(await detail(key));
+
+    // Its result changes a step the page already has: that one is sent again.
+    add({
+      type: 'user',
+      uuid: 'result',
+      timestamp: new Date(at + 1000).toISOString(),
+      message: {
+        role: 'user',
+        content: [{ type: 'tool_result', tool_use_id: 'tool-1', content: 'ok' }],
+      },
+    });
+    const two = await since(second);
+    if (!isChange(two)) throw new Error('expected a change');
+    expect(two.change).toMatchObject({ from: n, total: n + 1 });
+    expect(two.change.steps).toMatchObject([{ status: 'ok' }]);
+    expect(applyChange(second, two)).toEqual(await detail(key));
+
+    // A page at an older version gets everything.
+    const old = await since(first);
+    expect(isChange(old)).toBe(false);
+    expect(old).toEqual(await detail(key));
+  });
+
+  it('sends everything again when the log was rewritten', async () => {
+    const { key } = (await list()).sessions[0]!;
+    const first = await detail(key);
+    const { file } = first.session.meta;
+    const lines = readFileSync(file, 'utf8').split('\n');
+    writeFileSync(file, lines.slice(0, 20).join('\n') + '\n');
+    const reply = await get(`/api/sessions/${key}?since=${encodeURIComponent(first.print!)}`);
+    const body = JSON.parse(reply.body) as SessionDetail | SessionChange;
+    if (isChange(body)) expect(applyChange(first, body)).toEqual(await detail(key));
+    else expect(body).toEqual(await detail(key));
+    expect((await detail(key)).session.steps.length).toBeLessThan(first.session.steps.length);
+  });
+
   it('loads the steps of a subagent when asked', async () => {
     const { key } = (await list()).sessions[0]!;
     const { file } = (await detail(key)).session.meta;
@@ -174,13 +256,21 @@ describe('GET /api/sessions/<key>', () => {
     const { steps } = JSON.parse(reply.body) as SubagentDetail;
     expect(steps).toMatchObject([{ kind: 'prompt', text: { text: 'Look around' } }]);
 
+    // While it runs, its version changes and asking again gives its new steps.
+    const more = { ...record, uuid: 'sub-2', message: { role: 'user', content: 'And more' } };
+    appendFileSync(path.join(dir, 'agent-x1.jsonl'), JSON.stringify(more) + '\n');
+    const grown = await detail(key);
+    expect(grown.agents.x1!.print).not.toBe(opened.agents.x1!.print);
+    const again = JSON.parse((await get(`/api/sessions/${key}/agents/x1`)).body) as SubagentDetail;
+    expect(again.steps).toHaveLength(2);
+
     // Its totals are known once the session has been read in full.
     const none = path.join(tmp, 'none');
     const later = new SessionIndex({ roots: { claude, codex: none, gemini: none }, home: none });
     await later.open();
     await later.refresh();
     const entry = [...later.entries.values()].find((e) => e.file.file === file)!;
-    expect(entry.summary!.subagents.x1).toMatchObject({ steps: 1, prompts: 1 });
+    expect(entry.summary!.subagents.x1).toMatchObject({ steps: 2, prompts: 2 });
   });
 
   it('says what does not exist', async () => {

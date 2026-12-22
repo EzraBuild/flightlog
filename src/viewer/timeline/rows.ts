@@ -19,6 +19,8 @@ export type Run = { state: 'loading' } | { state: 'error'; message: string } | L
 export interface LoadedRun {
   state: 'ready';
   steps: Step[];
+  /** Version of the transcript the steps were read from, when known. */
+  print?: string;
 }
 
 export interface Row {
