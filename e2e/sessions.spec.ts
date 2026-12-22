@@ -1,7 +1,8 @@
 import { test as base, type Page } from '@playwright/test';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
-import { EMPTY, expect, heading, test, tooWide, TROUBLE } from './fixtures';
+import { DEMO, EMPTY, expect, heading, test, tooWide, TROUBLE } from './fixtures';
+import { E2E_KEY, keyCookie } from './key';
 
 const rows = (page: Page) => page.getByRole('row').filter({ has: page.getByRole('cell') });
 
@@ -128,7 +129,30 @@ for (const width of [1440, 1024, 390]) {
   });
 }
 
-base('says when the server stopped, and reconnects', async ({ page }) => {
+base('without the key it says to use the link, which opens it', async ({ page, context }) => {
+  await page.goto(DEMO);
+  await expect(heading(page)).toHaveText(/^Open Flightreel with its link\./);
+  await expect(rows(page)).toHaveCount(0);
+
+  // The link from the terminal: the key goes into a cookie and out of the address.
+  await page.goto(`${DEMO}?token=${E2E_KEY}`);
+  await expect(rows(page)).toHaveCount(16);
+  expect(page.url()).toBe(DEMO);
+
+  // Also when it points at a session.
+  await page.getByRole('link', { name: 'Stop duplicate orders when a webhook is retried' }).click();
+  await expect(heading(page)).toHaveText('Stop duplicate orders when a webhook is retried');
+  const at = new URL(page.url()).hash;
+  await context.clearCookies();
+  await page.reload();
+  await expect(heading(page)).toHaveText(/^Open Flightreel with its link\./);
+  await page.goto(`${DEMO}?token=${E2E_KEY}${at}`);
+  await expect(heading(page)).toHaveText('Stop duplicate orders when a webhook is retried');
+  expect(page.url()).toBe(`${DEMO}${at}`);
+});
+
+base('says when the server stopped, and reconnects', async ({ page, context }) => {
+  await context.addCookies([keyCookie]);
   const port = 4804;
   const start = async () => {
     const script = path.join(import.meta.dirname, 'server.ts');

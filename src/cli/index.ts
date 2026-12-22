@@ -11,6 +11,7 @@ import { hooksCommand } from './hooks-command.js';
 import { claudeSettings } from '../node/hooks.js';
 import { flightreelHome } from '../node/home.js';
 import { startServer } from '../node/server.js';
+import { accessKey, isKey } from '../node/access.js';
 
 const DEFAULT_PORT = 4747;
 /** When the default port is busy, try this many after it. */
@@ -29,6 +30,10 @@ Options:
   --no-open      Do not open the browser
   -v, --version  Print the version
   -h, --help     Print this help
+
+The page needs the link that is printed: its key keeps other accounts on this
+computer out of your sessions. The key is kept in ~/.flightreel/token; set
+FLIGHTREEL_TOKEN to use another one.
 
 Run "flightreel export --help" to see how to save a session as one HTML file,
 and "flightreel hooks" to also see the files that shell commands change.`;
@@ -84,12 +89,18 @@ const port = asked ? Number(asked) : DEFAULT_PORT;
 if (!Number.isInteger(port) || port < 0 || port > 65535) fail(`invalid port "${asked}"`, 2);
 
 const viewerDir = path.join(dist, 'viewer');
+const given = process.env.FLIGHTREEL_TOKEN;
+if (given !== undefined && !isKey(given)) {
+  fail('FLIGHTREEL_TOKEN must be 16 to 200 letters, digits, "-" or "_".', 2);
+}
+const key = given ?? (await accessKey(flightreelHome()));
 
 async function start() {
   for (let i = 0; ; i++) {
     try {
       return await startServer({
         port: port + i,
+        key,
         viewerDir,
         index,
         exportFiles: exportFiles(dist),
@@ -105,8 +116,9 @@ async function start() {
 }
 
 const { url } = await start();
-console.log(`Flightreel is running at ${url}`);
+const link = `${url}/?token=${key}`;
+console.log(`Flightreel is running at ${link}`);
 console.log('Your logs stay on this computer. Press Ctrl+C to stop.');
-if (!args['no-open'] && !(await openBrowser(url))) {
-  console.log('Could not open your browser. Open the address above yourself.');
+if (!args['no-open'] && !(await openBrowser(link))) {
+  console.log('Could not open your browser. Open the link above yourself.');
 }

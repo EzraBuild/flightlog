@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { noteAnswer } from '../locked';
 import type { SessionList, SessionRow } from '../../core/api';
 
 const WHILE_READING_MS = 700;
@@ -49,6 +50,7 @@ export function useSessionList(): ListState {
       try {
         const res = await fetch(`/api/sessions?revision=${revision}`);
         if (stopped) return;
+        noteAnswer(res.status);
         wait = res.headers.has('x-flightreel-busy') ? WHILE_READING_MS : IDLE_MS;
         if (res.status === 200) {
           const list = (await res.json()) as SessionList;

@@ -1,5 +1,6 @@
 import type { SessionDetail, SubagentDetail } from '../../core/api';
 import type { Step } from '../../core/model';
+import { noteAnswer } from '../locked';
 
 /** Where the viewer gets a session from: the local server, or the exported file itself. */
 export interface SessionSource {
@@ -24,6 +25,7 @@ export async function request<T>(path: string, signal?: AbortSignal): Promise<T>
     if (signal?.aborted) throw err;
     throw new RequestError('Flightreel is not running.', 0);
   }
+  noteAnswer(res.status);
   const body: unknown = await res.json();
   if (!res.ok) throw new RequestError((body as { error: string }).error, res.status);
   return body as T;

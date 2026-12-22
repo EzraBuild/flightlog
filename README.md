@@ -33,7 +33,7 @@ pnpm build
 node dist/cli.mjs
 ```
 
-It starts a local server on `127.0.0.1:4747` (or the next free port) and opens your browser.
+It starts a local server on `127.0.0.1:4747` (or the next free port) and opens your browser with a link that carries a key. The page needs that key, so other accounts on the same computer can't read your sessions. With `--no-open`, open the printed link yourself.
 
 ## Use
 
@@ -65,6 +65,7 @@ It adds a little time to each command, mostly `git add` on the copy of the index
 ## Privacy
 
 - Everything runs on your computer. The viewer talks only to its own local server, which answers only to `127.0.0.1` and `localhost` and refuses requests from other websites.
+- The local server gives sessions only to a browser that has its key, from the link it prints. The key is kept in `~/.flightreel/token`, readable only by you; `FLIGHTREEL_TOKEN` sets another one. Diffs that the hook records are also readable only by you.
 - Nothing is uploaded. A session leaves your computer only when you export a file and share it yourself.
 - Exports remove keys and tokens of about 50 kinds, private keys, passwords in URLs and headers, values from the project's `.env` files, email addresses, your user name and home folder paths. The export page lists everything it removed before you save.
 - Redaction can't find a secret that looks like an ordinary word, and it does not remove names of people or companies. Look through a file before you share it.

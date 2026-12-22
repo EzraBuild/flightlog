@@ -1,4 +1,5 @@
 import { expect, test as base, type Page } from '@playwright/test';
+import { keyCookie } from './key';
 
 /** Addresses of the made-up data sets, see playwright.config.ts and e2e/server.ts. */
 export const DEMO = 'http://127.0.0.1:4801/';
@@ -9,6 +10,11 @@ export const LIVE = 'http://127.0.0.1:4805/';
 
 /** Every test fails on console errors and warnings, except where it expects them. */
 export const test = base.extend<{ consoleMessages: string[] }>({
+  // Every page has the key, as after opening the link from the terminal.
+  context: async ({ context }, use) => {
+    await context.addCookies([keyCookie]);
+    await use(context);
+  },
   consoleMessages: [
     async ({ page }, use) => {
       const messages: string[] = [];

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
-import { EMPTY, expect, openSession, test } from './fixtures';
+import { test as base, type Page } from '@playwright/test';
+import { DEMO, EMPTY, expect, openSession, test } from './fixtures';
 
 /** WCAG 2.2 A and AA rules, in both themes. */
 async function check(page: Page, name: string) {
@@ -43,6 +43,16 @@ test('a session on a phone has no accessibility problems', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openSession(page, 'Stop duplicate orders when a webhook is retried');
   await check(page, 'session on a phone');
+});
+
+// Without the key: the server answers 401, which the browser logs, so not the console-checking test.
+base('the page without the key has no accessibility problems', async ({ page }) => {
+  for (const width of [1440, 1024, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(DEMO);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^Open Flightreel/);
+    await check(page, `without the key, ${width}px`);
+  }
 });
 
 test('search has no accessibility problems', async ({ page }) => {

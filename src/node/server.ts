@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
+import { hasKey, keyCookie, LOCKED, sameKey } from './access.js';
 import { LiveIndex } from './api.js';
 import type { SessionIndex } from './index-store.js';
 import type { ExportFiles } from './export.js';
@@ -12,6 +13,8 @@ import { serveStatic } from './static.js';
 
 export interface ServerOptions {
   port: number;
+  /** The key pages need to read sessions (see access.ts). */
+  key: string;
   viewerDir: string;
   index: SessionIndex;
   exportFiles: ExportFiles;
@@ -164,8 +167,17 @@ export async function startServer(opts: ServerOptions): Promise<{ server: Server
       return;
     }
     const path = req.url ?? '/';
-    if (path.startsWith('/api/')) {
-      void api(new URL(path, `http://${HOST}`), res);
+    const url = new URL(path, `http://${HOST}`);
+    // The link from the terminal: keep its key in a cookie and take it out of the address.
+    // Browsers keep a #/session/... part through the redirect.
+    const given = url.searchParams.get('token');
+    if (url.pathname === '/' && given !== null && sameKey(given, opts.key)) {
+      res.writeHead(302, { location: '/', 'set-cookie': keyCookie(opts.key) }).end();
+      return;
+    }
+    if (url.pathname.startsWith('/api/')) {
+      if (!hasKey(req.headers.cookie, opts.key)) return sendJson(res, 401, { error: LOCKED });
+      void api(url, res);
       return;
     }
     if (serveStatic(opts.viewerDir, path, res)) return;
