@@ -2,6 +2,7 @@ import { open, stat } from 'node:fs/promises';
 import type { AgentKind, Session, SessionMeta } from '../core/model.js';
 import { ClaudeParser } from '../core/parse/claude.js';
 import { CodexParser } from '../core/parse/codex.js';
+import { indexSteps, type IndexedStep } from '../core/search.js';
 import { computeStats, mergeSubagent, type Stats } from '../core/stats.js';
 import type { SessionFile } from './discover.js';
 import { readGemini } from './gemini.js';
@@ -60,24 +61,38 @@ const newParser = (agent: AgentKind, file: string, idHint: string) => {
   return agent === 'codex' ? new CodexParser(opts) : new ClaudeParser(opts);
 };
 
-/**
- * Full totals for one session. Transcripts are summarized one by one and then
- * dropped, so a session with gigabytes of subagents needs little memory.
- */
+export interface Scanned {
+  summary: SessionSummary;
+  /** What search keeps of the session and its subagents. */
+  search: IndexedStep[];
+}
+
+/** Full totals for one session. */
 export async function scanSession(f: SessionFile): Promise<SessionSummary> {
+  return (await scanForIndex(f)).summary;
+}
+
+/**
+ * Full totals for one session, and its search text. Transcripts are read one by
+ * one and then dropped, so a session with gigabytes of subagents needs little memory.
+ */
+export async function scanForIndex(f: SessionFile): Promise<Scanned> {
   if (f.agent === 'gemini') {
-    return summary(await readGemini(f.file, f.idHint));
+    const session = await readGemini(f.file, f.idHint);
+    return { summary: summary(session), search: indexSteps(session.steps) };
   }
   const parser = newParser(f.agent, f.file, f.idHint);
   await readLines(f.file, parser);
   const main = parser.finish();
-  if (!(parser instanceof ClaudeParser)) return summary(main);
+  const search = indexSteps(main.steps);
+  if (!(parser instanceof ClaudeParser)) return { summary: summary(main), search };
   // File changes of shell commands, recorded by the snapshot hook.
   const home = flightreelHome();
   attachSnapshots(main.steps, main.meta.sessionId, home);
   const out = summary(main);
   const errors = await readSubagents(f.file, parser.seen, ({ id, session }) => {
     attachSnapshots(session.steps, main.meta.sessionId, home);
+    for (const e of indexSteps(session.steps)) search.push(e);
     const stats = computeStats(session.steps);
     mergeSubagent(out.stats, stats);
     out.subagents[id] = stats;
@@ -87,7 +102,8 @@ export async function scanSession(f: SessionFile): Promise<SessionSummary> {
     out.unknownRecords += session.warnings.unknownRecords;
   });
   if (errors.length) throw new Error(errors.join('\n'));
-  return out;
+  search.sort((a, b) => (a.t ?? 0) - (b.t ?? 0));
+  return { summary: out, search };
 }
 
 const EDGE_BYTES = 128 * 1024;

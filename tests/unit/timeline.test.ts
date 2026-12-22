@@ -185,3 +185,25 @@ describe('addresses', () => {
     expect(parseRoute('#/session/abc/%')).toEqual({ page: 'session', key: 'abc', step: null });
   });
 });
+
+describe('the way to a step inside subagents', () => {
+  it('follows the parents of loaded-on-demand subagents, or finds the way down', async () => {
+    const { agentPath } = await import('../../src/viewer/session/agentPath');
+    const agents = {
+      b: { parent: 'a', stats: null },
+      a: { parent: null, stats: null },
+    };
+    expect(agentPath('b.s3', agents, [])).toEqual(['a', 'b']);
+    expect(agentPath('s3', agents, [])).toEqual([]);
+    const inner = tool({
+      id: 'c.s1',
+      subagent: { agentId: 'd', label: '', link: 'result', steps: [] },
+    });
+    const host = tool({
+      id: 'h',
+      subagent: { agentId: 'c', label: '', link: 'result', steps: [inner] },
+    });
+    expect(agentPath('d.s9', {}, [host])).toEqual(['c', 'd']);
+    expect(agentPath('zz.s1', {}, [host])).toEqual([]);
+  });
+});

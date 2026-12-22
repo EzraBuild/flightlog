@@ -29,7 +29,10 @@ describe.skipIf(!process.env.FLIGHTREEL_LOCAL)('search of real sessions', () => 
           if (e.type === 'session' && first === null) first = Math.round(performance.now() - start);
           if (e.type === 'done') done = e;
         },
-        { workerFile: path.join(import.meta.dirname, '../../dist/search-worker.mjs') },
+        {
+          workerFile: path.join(import.meta.dirname, '../../dist/search-worker.mjs'),
+          home: index.home,
+        },
       );
       return { query: query.length, kind, firstMs: first, ...done! };
     };

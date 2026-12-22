@@ -1,6 +1,5 @@
 import type { AgentKind, Step } from './model.js';
-import { labelOf } from './describe.js';
-import { commandOf } from './describe.js';
+import { commandOf, labelOf } from './describe.js';
 import { relativeTo } from './paths.js';
 
 /** Search across sessions: what is searched and what a result looks like. No UI in here. */
@@ -91,13 +90,14 @@ export function snippet(text: string, pattern: RegExp): string {
 export function findInSteps(
   steps: readonly Step[],
   pattern: RegExp,
-  kind: SearchKind,
+  kind: SearchKind | 'deep',
   cwd: string | null = null,
 ): { hits: SearchHit[]; more: number } {
   const hits: SearchHit[] = [];
   let more = 0;
   for (const step of steps) {
-    for (const text of searchedTexts(step, kind)) {
+    const texts = kind === 'deep' ? deepTexts(step) : searchedTexts(step, kind);
+    for (const text of texts) {
       if (text.search(pattern) === -1) continue;
       if (hits.length < HITS_PER_SESSION) {
         hits.push({
@@ -113,4 +113,114 @@ export function findInSteps(
     }
   }
   return { hits, more };
+}
+
+/**
+ * What search keeps of one step, so the fast kinds of search never read a log.
+ * Short keys: there are tens of thousands of these.
+ */
+export interface IndexedStep {
+  /** Step id. Steps of subagents start with the subagent's id and a dot. */
+  s: string;
+  t: number | null;
+  /** Label, such as "Run" or "Prompt". */
+  l: string;
+  f?: 1;
+  /** Prompt, agent message, command and title text. */
+  p?: string;
+  m?: string;
+  c?: string;
+  ti?: string;
+  /** Changed files. */
+  x?: string[];
+}
+
+export interface SearchText {
+  version: 1;
+  /** The log's fingerprint when this was made. */
+  print: string;
+  cwd: string | null;
+  title: string;
+  steps: IndexedStep[];
+}
+
+const CAP = { text: 8_000, command: 2_000, title: 300 };
+const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n) : s);
+
+/** The searchable parts of steps, for the search index. */
+export function indexSteps(steps: readonly Step[]): IndexedStep[] {
+  const out: IndexedStep[] = [];
+  for (const step of steps) {
+    if (step.kind === 'thinking' || step.kind === 'unknown') continue;
+    const e: IndexedStep = { s: step.id, t: step.ts, l: labelOf(step) };
+    if (step.kind === 'prompt') e.p = cut(step.text.text, CAP.text);
+    else if (step.kind === 'message') e.m = cut(step.text.text, CAP.text);
+    else if (step.kind === 'system') e.ti = cut(step.text.text, CAP.title);
+    else {
+      if (step.status === 'error') e.f = 1;
+      if (step.category === 'bash') e.c = cut(commandOf(step), CAP.command);
+      else e.ti = cut(step.title, CAP.title);
+      if (step.changes.length) e.x = step.changes.map((c) => c.path);
+    }
+    out.push(e);
+  }
+  return out;
+}
+
+/** The texts of an indexed step that a kind of search looks at. */
+function* indexedTexts(e: IndexedStep, kind: SearchKind): Generator<string> {
+  if (e.p !== undefined && (kind === 'all' || kind === 'prompts')) yield e.p;
+  if (e.m !== undefined && (kind === 'all' || kind === 'messages')) yield e.m;
+  if (e.c !== undefined && (kind === 'all' || kind === 'commands')) yield e.c;
+  if (e.x && (kind === 'all' || kind === 'files')) yield* e.x;
+  if (e.ti !== undefined && kind === 'all') yield e.ti;
+}
+
+/** Matches among indexed steps, like findInSteps does for parsed ones. */
+export function findInIndex(
+  steps: readonly IndexedStep[],
+  pattern: RegExp,
+  kind: SearchKind,
+  cwd: string | null,
+): { hits: SearchHit[]; more: number } {
+  const hits: SearchHit[] = [];
+  let more = 0;
+  for (const e of steps) {
+    for (const text of indexedTexts(e, kind)) {
+      if (text.search(pattern) === -1) continue;
+      if (hits.length < HITS_PER_SESSION) {
+        const isPath = e.x?.includes(text) ?? false;
+        hits.push({
+          stepId: e.s,
+          ts: e.t,
+          label: e.l,
+          text: isPath ? relativeTo(text, cwd) : snippet(text, pattern),
+          failed: e.f === 1,
+        });
+      } else more++;
+      break;
+    }
+  }
+  return { hits, more };
+}
+
+/** Command output, inputs and diff text: what "Everything" still reads from the logs. */
+export function* deepTexts(step: Step): Generator<string> {
+  if (step.kind !== 'tool') return;
+  yield step.input.text;
+  if (step.output) yield step.output.text;
+  for (const c of step.changes) for (const h of c.hunks) yield h.lines.join('\n');
+}
+
+/** Results for one session from the index and from its log, without a step twice. */
+export function mergeHits(a: SessionHits, b: SessionHits): SessionHits {
+  const seen = new Set(a.hits.map((h) => h.stepId));
+  const extra = b.hits.filter((h) => !seen.has(h.stepId));
+  const room = HITS_PER_SESSION - a.hits.length;
+  const kept = extra.slice(0, Math.max(0, room));
+  return {
+    ...a,
+    hits: [...a.hits, ...kept].sort((x, y) => (x.ts ?? 0) - (y.ts ?? 0)),
+    more: a.more + b.more + extra.length - kept.length,
+  };
 }

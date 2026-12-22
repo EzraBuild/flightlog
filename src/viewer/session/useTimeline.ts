@@ -14,6 +14,7 @@ export interface TimelineState {
   openRuns: ReadonlySet<string>;
   runs: ReadonlyMap<string, Run>;
   actions: StepActions;
+  openAgents: (ids: readonly string[], unloaded: (id: string) => boolean) => void;
 }
 
 /** Which steps and subagents are open, and the steps of subagents read so far. */
@@ -63,9 +64,18 @@ export function useTimeline(
     [openRuns, runs, load],
   );
 
+  /** Open subagents, outermost first, and read the ones that are not loaded yet. */
+  const openAgents = useCallback(
+    (ids: readonly string[], unloaded: (id: string) => boolean) => {
+      setOpenRuns((prev) => new Set([...prev, ...ids]));
+      for (const id of ids) if (unloaded(id) && !runs.has(id)) void load(id);
+    },
+    [runs, load],
+  );
+
   const rows = useMemo(() => flatten(steps, openRuns, runs), [steps, openRuns, runs]);
   const actions = useMemo(() => ({ setLevel, toggleRun, hrefOf }), [setLevel, toggleRun, hrefOf]);
-  return { rows, levels, openRuns, runs, actions };
+  return { rows, levels, openRuns, runs, actions, openAgents };
 }
 
 export type Agents = Record<string, AgentInfo>;

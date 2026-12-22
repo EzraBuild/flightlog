@@ -41,8 +41,15 @@ export function useSearch(query: string, kind: SearchKind): SearchState {
       });
     const handle = (e: SearchEvent) => {
       if (e.type === 'session') {
+        // A session can come again with more matches: from its search text first, its log later.
         const { type: _type, ...hits } = e;
-        update((s) => ({ ...s, sessions: [...s.sessions, hits] }));
+        update((s) => {
+          const at = s.sessions.findIndex((x) => x.key === hits.key);
+          const sessions = [...s.sessions];
+          if (at === -1) sessions.push(hits);
+          else sessions[at] = hits;
+          return { ...s, sessions };
+        });
       } else if (e.type === 'progress') update((s) => ({ ...s, progress: e }));
       else update((s) => ({ ...s, finished: e, progress: null }));
     };
