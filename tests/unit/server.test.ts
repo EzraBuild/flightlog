@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { request, type IncomingHttpHeaders, type Server } from 'node:http';
@@ -18,6 +19,7 @@ import {
   type SessionList,
   type SubagentDetail,
 } from '../../src/core/api';
+import { accessKey, hasKey, isKey } from '../../src/node/access';
 import { SessionIndex } from '../../src/node/index-store';
 import { browserCommand } from '../../src/node/open-browser';
 import { startServer } from '../../src/node/server';
@@ -39,6 +41,7 @@ writeFileSync(
 );
 const files = { template: path.join(tmp, 'template.html'), grammars: path.join(tmp, 'grammars') };
 
+const KEY = 'test-key-0123456789abcdef';
 let n = 0;
 let claude: string;
 let index: SessionIndex;
@@ -53,7 +56,13 @@ beforeEach(async () => {
     roots: { claude, codex: none, gemini: none },
     home: path.join(tmp, `home-${n}`),
   });
-  ({ server, url } = await startServer({ port: 0, viewerDir, index, exportFiles: files }));
+  ({ server, url } = await startServer({
+    port: 0,
+    key: KEY,
+    viewerDir,
+    index,
+    exportFiles: files,
+  }));
 });
 afterEach(() => new Promise((done) => server.close(done)));
 
@@ -62,11 +71,15 @@ interface Reply {
   headers: IncomingHttpHeaders;
   body: string;
 }
-/** Plain HTTP request, because fetch() does not let us set Host or send `..` in a path. */
+/**
+ * Plain HTTP request, because fetch() does not let us set Host or send `..` in a path.
+ * It has the key, as the page has after opening the link from the terminal.
+ */
 const get = (pathname: string, headers: Record<string, string> = {}, method = 'GET') =>
   new Promise<Reply>((resolve, reject) => {
     const { hostname, port } = new URL(url);
-    request({ hostname, port, path: pathname, method, headers }, (res) => {
+    const all = { cookie: `flightreel=${KEY}`, ...headers };
+    request({ hostname, port, path: pathname, method, headers: all }, (res) => {
       let body = '';
       res.on('data', (d) => (body += d));
       res.on('end', () => resolve({ status: res.statusCode!, headers: res.headers, body }));
@@ -286,6 +299,66 @@ describe('GET /api/sessions/<key>', () => {
       expect(JSON.parse(reply.body).error, p).not.toBe('');
     }
     expect((await get('/api/elsewhere')).status).toBe(404);
+  });
+});
+
+describe('the key', () => {
+  it('is needed for every request for data', async () => {
+    for (const cookie of ['', 'flightreel=wrong-key-0123456789ab', `other=${KEY}`]) {
+      for (const p of ['/api/sessions', '/api/search?q=x']) {
+        const reply = await get(p, { cookie });
+        expect(reply.status, `${p} ${cookie}`).toBe(401);
+        expect(JSON.parse(reply.body).error).toMatch(/link it printed in the terminal/);
+      }
+    }
+    expect((await get('/api/sessions', { cookie: `a=b; flightreel=${KEY}` })).status).toBe(200);
+  });
+
+  it('comes from the link, which keeps it in a cookie and leaves it out of the address', async () => {
+    const reply = await get(`/?token=${KEY}`, { cookie: '' });
+    expect(reply.status).toBe(302);
+    expect(reply.headers.location).toBe('/');
+    expect(reply.headers['set-cookie']).toEqual([
+      `flightreel=${KEY}; Path=/; HttpOnly; SameSite=Strict; Max-Age=31536000`,
+    ]);
+    // A wrong key gets the page, which says what to do, and no cookie.
+    const wrong = await get('/?token=nope', { cookie: '' });
+    expect(wrong.status).toBe(200);
+    expect(wrong.headers['set-cookie']).toBeUndefined();
+  });
+
+  it('is not needed for the files of the page, which hold no data', async () => {
+    expect((await get('/', { cookie: '' })).status).toBe(200);
+    expect((await get('/assets/app-1a2b.js', { cookie: '' })).status).toBe(200);
+  });
+
+  it('is made once, kept where only this user can read it, and reused', async () => {
+    const home = path.join(tmp, 'key-home');
+    const key = await accessKey(home);
+    expect(isKey(key)).toBe(true);
+    expect(await accessKey(home)).toBe(key);
+    expect(readFileSync(path.join(home, 'token'), 'utf8').trim()).toBe(key);
+    if (process.platform !== 'win32') {
+      expect(statSync(path.join(home, 'token')).mode & 0o777).toBe(0o600);
+      expect(statSync(home).mode & 0o777).toBe(0o700);
+    }
+    // A damaged one is replaced.
+    writeFileSync(path.join(home, 'token'), 'short');
+    const next = await accessKey(home);
+    expect(next).not.toBe(key);
+    expect(isKey(next)).toBe(true);
+    // A folder that can't be written still gives a key for this run.
+    const file = path.join(tmp, 'key-file');
+    writeFileSync(file, '');
+    expect(isKey(await accessKey(file))).toBe(true);
+  });
+
+  it('compares cookies by name and value', () => {
+    expect(hasKey(`flightreel=${KEY}`, KEY)).toBe(true);
+    expect(hasKey(` x=1 ;flightreel=${KEY} `, KEY)).toBe(true);
+    expect(hasKey(`flightreel=${KEY}x`, KEY)).toBe(false);
+    expect(hasKey(`notflightreel=${KEY}`, KEY)).toBe(false);
+    expect(hasKey(undefined, KEY)).toBe(false);
   });
 });
 

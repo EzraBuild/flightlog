@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { noteAnswer } from '../locked';
 import type { SearchEvent, SearchKind, SessionHits } from '../../core/search';
 
 export interface SearchState {
@@ -59,6 +60,7 @@ export function useSearch(query: string, kind: SearchKind): SearchState {
         const res = await fetch(`/api/search?${new URLSearchParams({ q, kind })}`, {
           signal: stop.signal,
         });
+        noteAnswer(res.status);
         if (!res.ok || !res.body) throw new Error(`The server answered ${res.status}.`);
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
         let rest = '';

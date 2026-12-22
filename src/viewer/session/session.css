@@ -74,6 +74,9 @@
   margin: 16px 0 20px;
   color: var(--dim);
 }
+.what-next code {
+  white-space: nowrap;
+}
 .session-notes {
   border-top: 1px solid var(--line);
 }

@@ -3,6 +3,7 @@
  * Chrome, and fail on any console message: pnpm build && node e2e/screenshots.ts
  */
 import { chromium, type Page } from '@playwright/test';
+import { keyCookie } from './key.ts';
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -36,6 +37,7 @@ async function shoot(
       viewport: { width: Number(width), height },
       colorScheme: theme,
     });
+    await page.context().addCookies([keyCookie]);
     page.on('console', (m) => messages.push(`${name} ${width}: ${m.text()}`));
     page.on('pageerror', (e) => messages.push(`${name} ${width}: ${e.message}`));
     await page.goto(url);

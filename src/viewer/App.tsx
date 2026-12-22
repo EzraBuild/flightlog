@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
+import { useLocked } from './locked';
 import { useRoute } from './route';
+import { Locked } from './session/Locked';
 import { ExportPage } from './session/ExportPage';
 import { SearchPage } from './search/SearchPage';
 import { SessionPage } from './session/SessionPage';
@@ -12,6 +14,7 @@ let listScroll = 0;
 
 export function App() {
   const route = useRoute();
+  const locked = useLocked();
   const key =
     route.page === 'list'
       ? null
@@ -53,7 +56,9 @@ export function App() {
         </span>
         <ThemeToggle />
       </header>
-      {route.page === 'session' ? (
+      {locked ? (
+        <Locked />
+      ) : route.page === 'session' ? (
         <SessionPage key={route.key} id={route.key} step={route.step} />
       ) : route.page === 'export' ? (
         <ExportPage key={route.key} id={route.key} />

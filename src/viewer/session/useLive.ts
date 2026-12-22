@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { noteAnswer } from '../locked';
 import { applyChange, isChange, type SessionChange, type SessionDetail } from '../../core/api';
 
 /** A session that changed this recently is probably still running: look often. */
@@ -40,6 +41,7 @@ export function useLive(
       try {
         const res = await fetch(`/api/sessions/${id}?since=${encodeURIComponent(print)}`);
         if (stopped) return;
+        noteAnswer(res.status);
         setOffline(false);
         if (res.status === 200) {
           const body = (await res.json()) as SessionDetail | SessionChange;
@@ -47,6 +49,7 @@ export function useLive(
           let next = isChange(body) ? applyChange(detail, body) : body;
           if (next === null || isChange(next)) {
             const all = await fetch(`/api/sessions/${id}`);
+            noteAnswer(all.status);
             if (!all.ok) throw new Error(`HTTP ${all.status}`);
             next = (await all.json()) as SessionDetail;
           }

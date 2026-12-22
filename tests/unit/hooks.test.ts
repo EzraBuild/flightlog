@@ -6,6 +6,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs';
@@ -145,6 +146,11 @@ describe('the snapshot hook', () => {
 
     const folder = path.join(home, 'snapshots', 'sess-1');
     expect(readdirSync(folder)).toEqual(['toolu_1.json']);
+    // Diffs of the user's code: no other account on the computer may read them.
+    if (process.platform !== 'win32') {
+      expect(statSync(folder).mode & 0o777).toBe(0o700);
+      expect(statSync(path.join(folder, 'toolu_1.json')).mode & 0o777).toBe(0o600);
+    }
     const s = JSON.parse(readFileSync(path.join(folder, 'toolu_1.json'), 'utf8')) as Snapshot;
     const changes = snapshotChanges(s);
     const byFile = Object.fromEntries(

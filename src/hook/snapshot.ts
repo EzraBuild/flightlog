@@ -106,9 +106,10 @@ export function handle(input: HookInput, dir = home()): void {
   if (input.hook_event_name === 'PreToolUse') {
     const state = writeTree(cwd);
     if (!state) return;
-    mkdirSync(folder, { recursive: true });
+    // Diffs of the user's code: other accounts on the computer must not read them.
+    mkdirSync(folder, { recursive: true, mode: 0o700 });
     removeStale(folder);
-    writeFileSync(pre, JSON.stringify(state));
+    writeFileSync(pre, JSON.stringify(state), { mode: 0o600 });
     return;
   }
   if (input.hook_event_name !== 'PostToolUse' || !existsSync(pre)) return;
@@ -134,7 +135,9 @@ export function handle(input: HookInput, dir = home()): void {
     at: Date.now(),
   };
   if (input.agent_id) snapshot.agentId = input.agent_id;
-  writeFileSync(path.join(folder, `${toolUseId}.json`), JSON.stringify(snapshot));
+  writeFileSync(path.join(folder, `${toolUseId}.json`), JSON.stringify(snapshot), {
+    mode: 0o600,
+  });
 }
 
 function removeStale(folder: string): void {

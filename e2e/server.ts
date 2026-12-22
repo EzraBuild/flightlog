@@ -11,6 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { DEMO_USER_HOME, demoFolders, writeDemoHome } from '../tests/support/demo-home.ts';
+import { E2E_KEY } from './key.ts';
 
 const [scenario = 'demo', port = '4790'] = process.argv.slice(2);
 const root = mkdtempSync(path.join(os.tmpdir(), `flightreel-${scenario}-`));
@@ -45,6 +46,7 @@ Object.assign(process.env, {
   CODEX_HOME: home.codex,
   GEMINI_CLI_HOME: home.gemini,
   FLIGHTREEL_HOME: cache,
+  FLIGHTREEL_TOKEN: E2E_KEY,
   // Show the log folders as ~/..., whoever runs this.
   HOME: root,
   USERPROFILE: root,
