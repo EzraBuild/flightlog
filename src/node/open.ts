@@ -52,6 +52,8 @@ const TAIL = 64;
  */
 export class OpenSession {
   private loaded = new Map<string, Promise<Loaded>>();
+  /** Each step as JSON, made again only when the step is new or the parser changed it. */
+  private readonly json = new WeakMap<Step, string>();
   private readonly starts = new Map<string, Promise<number | null>>();
   private growing: Promise<unknown> = Promise.resolve();
   /** Records of the main log, which forked subagents copy. Grows with the log. */
@@ -83,7 +85,9 @@ export class OpenSession {
     const opts = { file: f.file, ...(f.idHint ? { fallbackSessionId: f.idHint } : {}) };
     if (f.agent === 'codex') {
       const reader = await startReading(f.file, new CodexParser(opts));
-      return new OpenSession(reader.parser.snapshot(), new Map(), f, reader);
+      const open = new OpenSession(reader.parser.snapshot(), new Map(), f, reader);
+      open.current = await open.build();
+      return open;
     }
 
     const listed = await listAgents(f.file, new Map());
@@ -145,6 +149,7 @@ export class OpenSession {
 
   /** The session from what the parser has read so far. */
   private async build(): Promise<Session> {
+    for (const step of this.reader!.parser.takeTouched()) this.json.delete(step);
     const session = this.reader!.parser.snapshot();
     if (this.file.agent === 'claude-code') {
       attachSnapshots(session.steps, session.meta.sessionId, flightreelHome());
@@ -153,12 +158,25 @@ export class OpenSession {
     return session;
   }
 
+  /** The steps as JSON, to find what changed since the page's version. */
+  stepJson(): string[] {
+    return this.current.steps.map((step) => {
+      let json = this.json.get(step);
+      if (json === undefined) {
+        json = JSON.stringify(step);
+        this.json.set(step, json);
+      }
+      return json;
+    });
+  }
+
   /** Load every subagent at any depth, in place. For exports, which need all of them. */
   async loadAll(steps: Step[] = this.current.steps): Promise<void> {
     for (const s of steps) {
       if (s.kind !== 'tool' || !s.subagent?.unloaded) continue;
       s.subagent.steps = await this.subagentSteps(s.subagent.agentId);
       delete s.subagent.unloaded;
+      this.json.delete(s);
       await this.loadAll(s.subagent.steps);
     }
   }

@@ -285,7 +285,10 @@ export class ClaudeParser implements LineParser {
       if (this.pendingCompact && this.pendingCompact.kind === 'system') {
         const msg = Message.safeParse(rec.message);
         const text = msg.success && typeof msg.data.content === 'string' ? msg.data.content : '';
-        if (text) this.pendingCompact.text = clip(this.pendingCompact.text.text + '\n\n' + text);
+        if (text) {
+          this.pendingCompact.text = clip(this.pendingCompact.text.text + '\n\n' + text);
+          this.b.touch(this.pendingCompact);
+        }
       }
       this.pendingCompact = null;
       return;
@@ -501,8 +504,10 @@ export class ClaudeParser implements LineParser {
         target = created[0];
         this.usageStep.set(msgId, target);
       }
-      if (target) target.usage = usage;
-      else {
+      if (target) {
+        target.usage = usage;
+        this.b.touch(target);
+      } else {
         const first = this.pendingUsage.get(msgId);
         this.pendingUsage.set(msgId, {
           usage,
@@ -631,6 +636,10 @@ export class ClaudeParser implements LineParser {
 
   snapshot(): Session {
     return this.b.snapshot(this.hidden());
+  }
+
+  takeTouched(): Set<Step> {
+    return this.b.takeTouched();
   }
 
   finish(): Session {

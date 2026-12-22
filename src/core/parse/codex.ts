@@ -532,14 +532,20 @@ export class CodexParser implements LineParser {
       (onlyHidden
         ? undefined
         : this.b.steps.findLast((s) => s.kind !== 'prompt' && s.kind !== 'system'));
-    if (target) target.usage = target.usage ? addUsage(target.usage, usage) : usage;
-    else this.b.addHidden(usage, ts, this.model);
+    if (target) {
+      target.usage = target.usage ? addUsage(target.usage, usage) : usage;
+      this.b.touch(target);
+    } else this.b.addHidden(usage, ts, this.model);
     this.hiddenReasoning = false;
     this.sinceTokens = [];
   }
 
   snapshot(): Session {
     return this.b.snapshot();
+  }
+
+  takeTouched(): Set<Step> {
+    return this.b.takeTouched();
   }
 
   finish(): Session {

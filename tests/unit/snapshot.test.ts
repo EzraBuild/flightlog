@@ -38,11 +38,20 @@ describe('reading a log in parts', () => {
     (_name, file) => {
       const lines = readFileSync(file, 'utf8').split('\n').filter(Boolean);
       const growing = parserFor(file);
+      // JSON kept per step, as the live view keeps it: made again only for changed steps.
+      const kept = new WeakMap<object, string>();
       for (let n = 1; n <= lines.length; n++) {
         growing.push(lines[n - 1]!, n);
+        for (const s of growing.takeTouched()) kept.delete(s);
         const full = parserFor(file);
         lines.slice(0, n).forEach((l, i) => full.push(l, i + 1));
-        expect(growing.snapshot(), `after line ${n}`).toEqual(full.finish());
+        const snapshot = growing.snapshot();
+        expect(snapshot, `after line ${n}`).toEqual(full.finish());
+        const json = snapshot.steps.map((s) => {
+          if (!kept.has(s)) kept.set(s, JSON.stringify(s));
+          return kept.get(s);
+        });
+        expect(json, `JSON after line ${n}`).toEqual(snapshot.steps.map((s) => JSON.stringify(s)));
       }
       const once = parserFor(file);
       lines.forEach((l, i) => once.push(l, i + 1));

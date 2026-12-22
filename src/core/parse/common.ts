@@ -24,6 +24,8 @@ export interface LineParser {
    * reading can go on; equal to what finish() would return now.
    */
   snapshot(): Session;
+  /** Steps changed after they were added, since the last call. */
+  takeTouched(): Set<Step>;
   finish(): Session;
 }
 
@@ -111,6 +113,7 @@ export class SessionBuilder {
   readonly warnings: ParseWarnings = emptyWarnings();
   readonly meta: SessionMeta;
   private readonly toolsById = new Map<string, ToolStep>();
+  private touched = new Set<Step>();
   private readonly cwdSet = new Set<string>();
   private readonly modelSet = new Set<string>();
   private seq = 0;
@@ -174,8 +177,26 @@ export class SessionBuilder {
     return step;
   }
 
+  /** A tool step, to change: its result has come. */
   tool(id: string): ToolStep | undefined {
-    return this.toolsById.get(id);
+    const step = this.toolsById.get(id);
+    if (step) this.touched.add(step);
+    return step;
+  }
+
+  /**
+   * Note a step that is changed after it was added. Whoever keeps steps as JSON
+   * (the live view) makes theirs again; all others never look.
+   */
+  touch(step: Step): void {
+    this.touched.add(step);
+  }
+
+  /** Steps changed after they were added, since the last call. */
+  takeTouched(): Set<Step> {
+    const touched = this.touched;
+    this.touched = new Set();
+    return touched;
   }
 
   setSessionId(id: string | undefined): void {
