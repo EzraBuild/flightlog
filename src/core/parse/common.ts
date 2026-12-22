@@ -19,7 +19,22 @@ export interface LineParser {
    */
   skipByPrefix?(prefix: string): boolean;
   push(line: string, lineNo: number): void;
+  /**
+   * The session as read so far. Changes nothing that later lines need, so
+   * reading can go on; equal to what finish() would return now.
+   */
+  snapshot(): Session;
   finish(): Session;
+}
+
+/** A response with usage but nothing visible, and where it happened in the steps. */
+export interface HiddenUsage {
+  usage: Usage;
+  ts: number | null;
+  model: string | undefined;
+  at: number;
+  /** Names the response, for an id that stays the same while the log grows. */
+  key: string;
 }
 
 /** Ids of records already shown elsewhere in the same session. */
@@ -124,7 +139,11 @@ export class SessionBuilder {
   }
 
   nextId(prefix = 's'): string {
-    return `${this.opts.agentId ? this.opts.agentId + '.' : ''}${prefix}${this.seq++}`;
+    return this.idOf(prefix, this.seq++);
+  }
+
+  private idOf(prefix: string, n: number | string): string {
+    return `${this.opts.agentId ? this.opts.agentId + '.' : ''}${prefix}${n}`;
   }
 
   add<T extends Step>(step: T): T {
@@ -144,11 +163,15 @@ export class SessionBuilder {
     model: string | undefined,
     at = this.steps.length,
   ): void {
-    const step: Step = { kind: 'thinking', id: this.nextId('h'), ts, text: { text: '' }, usage };
+    this.steps.splice(at, 0, this.hiddenStep({ usage, ts, model }, this.nextId('h')));
+  }
+
+  private hiddenStep({ usage, ts, model }: Omit<HiddenUsage, 'at' | 'key'>, id: string): Step {
+    const step: Step = { kind: 'thinking', id, ts, text: { text: '' }, usage };
     step.hidden = true;
     if (model) step.model = model;
     if (this.opts.agentId) step.agentId = this.opts.agentId;
-    this.steps.splice(at, 0, step);
+    return step;
   }
 
   tool(id: string): ToolStep | undefined {
@@ -227,23 +250,44 @@ export class SessionBuilder {
     return this.meta.titleSource !== 'none' && this.meta.startedAt !== null;
   }
 
-  finish(): Session {
-    if (this.meta.titleSource === 'none') {
+  /**
+   * The session as read so far, without changing anything that later lines
+   * need: copies where finish-time rules apply. `hidden` are added in this order.
+   */
+  snapshot(hidden: readonly HiddenUsage[] = []): Session {
+    const steps = [...this.steps];
+    for (const h of hidden) steps.splice(h.at, 0, this.hiddenStep(h, this.idOf('h-', h.key)));
+    const m = this.meta;
+    const meta = { ...m, cwds: [...m.cwds], models: [...m.models], prLinks: [...m.prLinks] };
+    if (meta.titleSource === 'none') {
       // Sessions with only slash commands (e.g. "/model opus") still get a name.
-      const first = this.steps.find((s) => s.kind === 'prompt');
+      const first = steps.find((s) => s.kind === 'prompt');
       if (first && first.kind === 'prompt' && first.text.text.trim()) {
-        this.meta.title = firstLine(first.text.text, 120);
-        this.meta.titleSource = 'prompt';
-      } else this.meta.title = 'Untitled session';
+        meta.title = firstLine(first.text.text, 120);
+        meta.titleSource = 'prompt';
+      } else meta.title = 'Untitled session';
     }
     // Tool calls that never got a result: still running, or the agent stopped.
-    for (const step of this.steps) {
+    for (let i = 0; i < steps.length; i++) {
+      const step = steps[i]!;
       if (step.kind === 'tool' && step.status === 'pending' && step.ts !== null) {
-        const last = this.meta.endedAt;
-        if (last !== null && last - step.ts > 0) step.status = 'interrupted';
+        const last = meta.endedAt;
+        if (last !== null && last - step.ts > 0) steps[i] = { ...step, status: 'interrupted' };
       }
     }
-    return { meta: this.meta, steps: this.steps, warnings: this.warnings };
+    const w = this.warnings;
+    const warnings: ParseWarnings = {
+      ...w,
+      corruptLineNumbers: [...w.corruptLineNumbers],
+      skipped: { ...w.skipped },
+      notes: [...w.notes],
+    };
+    return { meta, steps, warnings };
+  }
+
+  /** The session once every line is read. */
+  finish(hidden: readonly HiddenUsage[] = []): Session {
+    return this.snapshot(hidden);
   }
 }
 

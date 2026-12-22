@@ -244,7 +244,11 @@ describe('attaching recorded changes', () => {
     expect((steps[0] as ToolStep).changes).toMatchObject([
       { path: '/repo/a.txt', op: 'modify', added: 1, removed: 1, source: 'snapshot' },
     ]);
-    expect(inner.changes).toMatchObject([{ path: '/repo/big.bin', added: 5, statsOnly: true }]);
+    expect((host.subagent!.steps[0] as ToolStep).changes).toMatchObject([
+      { path: '/repo/big.bin', added: 5, statsOnly: true },
+    ]);
+    // Replaced, not changed: a parser that reads on keeps its own steps as they were.
+    expect(inner.changes).toEqual([]);
     expect((steps[2] as ToolStep).changes).toEqual([]);
     // Twice changes nothing: a file is never listed twice.
     attachSnapshots(steps, 'sess', home);

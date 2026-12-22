@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { SessionDetail } from '../../core/api';
+import { applyChange, isChange, type SessionChange, type SessionDetail } from '../../core/api';
 
 /** A session that changed this recently is probably still running: look often. */
 const ACTIVE_MS = 10 * 60_000;
@@ -26,11 +26,11 @@ export function useLive(
     const tick = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(tick);
   }, []);
-  const print = detail?.print;
   const endedAt = detail?.session.meta.endedAt ?? null;
 
   useEffect(() => {
-    if (!print) return;
+    const print = detail?.print;
+    if (!detail || !print) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const recent = () =>
@@ -42,10 +42,19 @@ export function useLive(
         if (stopped) return;
         setOffline(false);
         if (res.status === 200) {
+          const body = (await res.json()) as SessionDetail | SessionChange;
+          // Only what changed: put it in place, or ask for everything when it does not fit.
+          let next = isChange(body) ? applyChange(detail, body) : body;
+          if (next === null || isChange(next)) {
+            const all = await fetch(`/api/sessions/${id}`);
+            if (!all.ok) throw new Error(`HTTP ${all.status}`);
+            next = (await all.json()) as SessionDetail;
+          }
+          if (stopped) return;
           const at = Date.now();
           setChangedAt(at);
           setNow(at);
-          onChange((await res.json()) as SessionDetail);
+          onChange(next);
           return; // The new version starts the next round.
         }
       } catch {
@@ -63,7 +72,7 @@ export function useLive(
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [id, print, endedAt, changedAt, onChange]);
+  }, [id, detail, endedAt, changedAt, onChange]);
 
   if (offline) return 'offline';
   return now - Math.max(changedAt, endedAt ?? 0) < ACTIVE_MS ? 'live' : 'quiet';

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { AgentInfo } from '../../core/api';
 import type { Step, ToolStep } from '../../core/model';
 import { flatten, type Row, type Run } from '../timeline/rows';
@@ -20,6 +20,7 @@ export interface TimelineState {
 /** Which steps and subagents are open, and the steps of subagents read so far. */
 export function useTimeline(
   steps: readonly Step[],
+  agents: Readonly<Record<string, AgentInfo>>,
   source: SessionSource,
   hrefOf: (id: string) => string,
 ): TimelineState {
@@ -36,18 +37,41 @@ export function useTimeline(
     });
   }, []);
 
+  /**
+   * Read the steps of a subagent, at version `print` of its transcript or later.
+   * Quietly: keep showing the old steps until the new ones are there.
+   */
   const load = useCallback(
-    async (id: string) => {
+    async (id: string, print: string | undefined, quietly = false) => {
       const set = (run: Run) => setRuns((prev) => new Map(prev).set(id, run));
-      set({ state: 'loading' });
+      if (!quietly) set({ state: 'loading' });
       try {
-        set({ state: 'ready', steps: await source.subagent(id) });
+        const steps = await source.subagent(id);
+        set(print === undefined ? { state: 'ready', steps } : { state: 'ready', steps, print });
       } catch (err) {
-        set({ state: 'error', message: (err as Error).message });
+        if (!quietly) set({ state: 'error', message: (err as Error).message });
       }
     },
     [source],
   );
+
+  /** Steps read from an older version of a transcript that is still being written. */
+  const stale = useCallback(
+    (id: string, run: Run | undefined): boolean => {
+      const now = agents[id]?.print;
+      return (
+        run?.state === 'ready' && run.print !== undefined && now !== undefined && now !== run.print
+      );
+    },
+    [agents],
+  );
+
+  // An open subagent that is still running shows its new steps. Closed ones are read again when opened.
+  useEffect(() => {
+    for (const [id, run] of runs) {
+      if (openRuns.has(id) && stale(id, run)) void load(id, agents[id]?.print, true);
+    }
+  }, [agents, runs, openRuns, stale, load]);
 
   const toggleRun = useCallback(
     (step: ToolStep) => {
@@ -59,18 +83,19 @@ export function useTimeline(
         return next;
       });
       const known = runs.get(agentId);
-      if (opening && unloaded && (!known || known.state === 'error')) void load(agentId);
+      const again = !known || known.state === 'error' || stale(agentId, known);
+      if (opening && unloaded && again) void load(agentId, agents[agentId]?.print);
     },
-    [openRuns, runs, load],
+    [openRuns, runs, load, stale, agents],
   );
 
   /** Open subagents, outermost first, and read the ones that are not loaded yet. */
   const openAgents = useCallback(
     (ids: readonly string[], unloaded: (id: string) => boolean) => {
       setOpenRuns((prev) => new Set([...prev, ...ids]));
-      for (const id of ids) if (unloaded(id) && !runs.has(id)) void load(id);
+      for (const id of ids) if (unloaded(id) && !runs.has(id)) void load(id, agents[id]?.print);
     },
-    [runs, load],
+    [runs, load, agents],
   );
 
   const rows = useMemo(() => flatten(steps, openRuns, runs), [steps, openRuns, runs]);

@@ -1,4 +1,4 @@
-import type { AgentKind, Session, Step } from './model.js';
+import type { AgentKind, ParseWarnings, Session, SessionMeta, Step } from './model.js';
 import type { Stats } from './stats.js';
 
 /** What the local server sends to the viewer. */
@@ -74,6 +74,8 @@ export interface AgentInfo {
   parent: string | null;
   /** Its own totals, or null until the session has been read in full. */
   stats: Stats | null;
+  /** Changes whenever its transcript does. Absent in exports. */
+  print?: string;
 }
 
 /** One session, opened. Steps of subagents are loaded when they are expanded. */
@@ -89,4 +91,31 @@ export interface SessionDetail {
 
 export interface SubagentDetail {
   steps: Step[];
+}
+
+/**
+ * What changed since the version the page has, sent instead of the whole session
+ * while the agent works: steps from `from` on are new or different.
+ */
+export interface SessionChange extends Omit<SessionDetail, 'session'> {
+  change: {
+    meta: SessionMeta;
+    warnings: ParseWarnings;
+    from: number;
+    steps: Step[];
+    /** Number of steps with the change applied. */
+    total: number;
+  };
+}
+
+export const isChange = (body: SessionDetail | SessionChange): body is SessionChange =>
+  'change' in body;
+
+/** The session with a change applied, or null when the change does not fit it. */
+export function applyChange(detail: SessionDetail, body: SessionChange): SessionDetail | null {
+  const { change, ...rest } = body;
+  const { from, steps, total, meta, warnings } = change;
+  if (from > detail.session.steps.length || from + steps.length !== total) return null;
+  const kept = detail.session.steps.slice(0, from);
+  return { ...rest, session: { meta, warnings, steps: kept.concat(steps) } };
 }

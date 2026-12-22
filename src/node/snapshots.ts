@@ -74,17 +74,17 @@ export function snapshotChanges(s: Snapshot): FileChange[] {
 export function attachSnapshots(steps: Step[], sessionId: string, home: string): void {
   const snapshots = readSnapshots(home, sessionId);
   if (snapshots.size === 0) return;
+  // Steps are replaced, not changed: a parser that reads on keeps its own.
   const visit = (list: Step[]) => {
-    for (const step of list) {
-      if (step.kind !== 'tool') continue;
+    list.forEach((step, i) => {
+      if (step.kind !== 'tool') return;
       if (step.subagent) visit(step.subagent.steps);
       const s = step.category === 'bash' ? snapshots.get(step.toolId) : undefined;
-      if (!s) continue;
+      if (!s) return;
       const known = new Set(step.changes.map((c) => c.path.toLowerCase()));
-      for (const c of snapshotChanges(s)) {
-        if (!known.has(c.path.toLowerCase())) step.changes.push(c);
-      }
-    }
+      const added = snapshotChanges(s).filter((c) => !known.has(c.path.toLowerCase()));
+      if (added.length) list[i] = { ...step, changes: [...step.changes, ...added] };
+    });
   };
   visit(steps);
 }
