@@ -19,6 +19,6 @@ A few things that might be useful to people here:
 
 It runs locally with `npx flightreel`. No account, nothing uploaded. Codex and Gemini CLI logs work too.
 
-Replay of a real session: https://flightreel.vercel.app
+Replay of a real session: https://flightreel.pages.dev
 
 Feedback welcome, especially on what you'd want to see in a session that isn't there.

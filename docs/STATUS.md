@@ -3,7 +3,7 @@
 Last updated: 2026-12-20
 
 ## Done
-- **Landing page live:** https://flightreel.vercel.app (Vercel project "flightreel", Hobby plan, deployed from `site/` on 2026-12-20). It plays a real Claude Code session, exported with Flightreel. Security headers from `site/vercel.json` are served. Redeploy: `vercel deploy site --prod --project flightreel`.
+- **Landing page live:** https://flightreel.pages.dev (Cloudflare Pages project "flightreel", free plan, deployed on 2026-12-22 because the Vercel account had used its monthly limit). It plays a real Claude Code session, exported with Flightreel. Security headers from `site/_headers` are served; the page, the replay and all headers were checked with curl and in Chrome at 1440, 1024 and 390 px, with a clean console. Redeploy: copy `site/` without `vercel.json` to a folder, then `npx wrangler pages deploy <folder> --project-name flightreel --branch main`. The earlier copy at https://flightreel.vercel.app (Vercel project "flightreel", headers from `site/vercel.json`) was left as it is.
 - Competition check: `docs/COMPETITION.md`. Nothing does all of v1; agentvcr, claude-replay and agentsview each cover part of it.
 - Private repo `EzraBuild/flightlog`, `v1` milestone with 14 issues in build order. `main` only changes through pull requests.
 - CI: typecheck, lint, format, build; unit tests, budgets and browser tests on Linux, macOS and Windows; frame times on Linux. `scripts/merge`.
@@ -50,5 +50,5 @@ Last updated: 2026-12-20
 - **Publish to npm** when ready: remove `"private": true`, choose a licence (now `UNLICENSED`), then `npm publish`. Until then someone else can take the name. After publishing, put `npx flightreel` on the landing page.
 - **Make the GitHub repo public** or not; the launch drafts link only to the site.
 - **Launch posts:** drafts in `docs/launch/`, nothing posted. Read each subreddit's rules on the day.
-- **Vercel plan:** the site is on the free Hobby plan, which Vercel's terms limit to personal, non-commercial use (https://vercel.com/terms, https://vercel.com/docs/limits/fair-use-guidelines). Flightreel is free and unpublished now; if it becomes commercial, move the project to Pro. A custom domain (such as flightreel.dev) can be added in the project settings once bought.
+- **Hosting:** the landing page is now on Cloudflare Pages (free plan). The old copy on Vercel is on the Hobby plan, which Vercel's terms limit to personal, non-commercial use (https://vercel.com/terms); keep it or remove it. A custom domain (such as flightreel.dev) can be added to the Cloudflare Pages project once bought.
 - **Real credentials in your own logs:** while testing redaction, real-looking keys and tokens were found in the dev machine's session logs (not checked whether they still work). Rotate any that are still in use.
