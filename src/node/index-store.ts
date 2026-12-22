@@ -8,13 +8,19 @@ import {
   type FolderProblem,
   type SessionFile,
 } from './discover.js';
+import type { IndexedStep, SearchText } from '../core/search.js';
+import { sessionKey } from './api.js';
 import { flightreelHome } from './home.js';
 import { scanAll } from './pool.js';
 import { fingerprint, peekSession, type SessionSummary, type SummaryMeta } from './scan.js';
+
+/** Where the search text of a session is kept. */
+export const searchTextFile = (home: string, key: string): string =>
+  path.join(home, 'search', `${key}.json`);
 import { mapLimit } from './subagents.js';
 
 /** Raise this when parsing, stats or prices change, so old caches are rebuilt. */
-export const INDEX_VERSION = 4;
+export const INDEX_VERSION = 5;
 
 interface CacheEntry {
   print: string;
@@ -196,6 +202,7 @@ export class SessionIndex {
           entry.meta = result.summary.meta;
           this.cache.sessions[file.file] = { print, summary: result.summary };
           dirty = true;
+          this.saveSearch(file.file, print, result);
         }
         this.changed(entry);
         // Save now and then, so a long first scan is not lost when the user quits.
@@ -216,10 +223,40 @@ export class SessionIndex {
       for (const key of Object.keys(this.cache.sessions)) {
         if (this.entries.has(key)) continue;
         delete this.cache.sessions[key];
+        await rm(searchTextFile(this.home, sessionKey(key)), { force: true }).catch(() => {});
         dirty = true;
       }
     }
     if (dirty) await this.save();
+  }
+
+  /**
+   * The search text of one session, in a file of its own: search reads these
+   * instead of the logs. A missing or old one only makes search read the log.
+   */
+  private saveSearch(
+    file: string,
+    print: string,
+    result: { summary: SessionSummary; search: IndexedStep[] },
+  ): void {
+    const text: SearchText = {
+      version: 1,
+      print,
+      cwd: result.summary.meta.cwd,
+      title: result.summary.meta.title,
+      steps: result.search,
+    };
+    const target = searchTextFile(this.home, sessionKey(file));
+    const temp = `${target}.${process.pid}.tmp`;
+    this.saving = this.saving.then(async () => {
+      try {
+        await mkdir(path.dirname(target), { recursive: true });
+        await writeFile(temp, JSON.stringify(text), { mode: 0o600 });
+        await rename(temp, target);
+      } catch {
+        await rm(temp, { force: true }).catch(() => {});
+      }
+    });
   }
 
   /** Write to a temporary file and rename it, so a crash never leaves half a cache. */

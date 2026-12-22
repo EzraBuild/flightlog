@@ -1,14 +1,21 @@
-import { existsSync } from 'node:fs';
-import { createReadStream } from 'node:fs';
+import { createReadStream, existsSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import os from 'node:os';
 import { Worker } from 'node:worker_threads';
 import { tildePath } from '../core/format.js';
-import type { SearchEvent, SearchHit, SearchKind } from '../core/search.js';
-import { findInSteps } from '../core/search.js';
+import type {
+  SearchEvent,
+  SearchHit,
+  SearchKind,
+  SearchText,
+  SessionHits,
+} from '../core/search.js';
+import { findInIndex, findInSteps, mergeHits } from '../core/search.js';
 import { findPattern } from '../core/text.js';
 import { sessionKey } from './api.js';
 import type { SessionFile } from './discover.js';
-import type { IndexEntry } from './index-store.js';
+import { flightreelHome } from './home.js';
+import { searchTextFile, type IndexEntry } from './index-store.js';
 import { loadSession } from './load.js';
 import { mapLimit } from './subagents.js';
 
@@ -45,7 +52,8 @@ export async function mightContain(
 export interface SearchJob {
   file: SessionFile;
   query: string;
-  kind: SearchKind;
+  /** `deep`: only output, inputs and diffs, for sessions whose search text has the rest. */
+  kind: SearchKind | 'deep';
 }
 
 export interface FileHits {
@@ -62,7 +70,7 @@ export type SearchReply = { id: number } & ({ found: FileHits | null } | { error
 export async function searchFile(
   f: SessionFile,
   query: string,
-  kind: SearchKind,
+  kind: SearchKind | 'deep',
   signal?: AbortSignal,
 ): Promise<FileHits | null> {
   if (!(await mightContain(f.file, query, signal))) return null;
@@ -122,13 +130,45 @@ function searcher(workerFile: string | undefined, signal?: AbortSignal) {
   return { size: Math.max(1, Math.min(8, os.availableParallelism() - 1)), run, close };
 }
 
-/** Search the session logs, newest first, and report each session with matches as it is found. */
+/** Search texts read so far, kept while they match the log they were made from. */
+const texts = new Map<string, { print: string; text: SearchText | null }>();
+
+async function searchText(home: string, entry: IndexEntry): Promise<SearchText | null> {
+  const key = sessionKey(entry.file.file);
+  const print = `${entry.file.size}:${entry.file.mtimeMs}`;
+  const known = texts.get(key);
+  if (known?.print === print) return known.text;
+  let text: SearchText | null;
+  try {
+    text = JSON.parse(await readFile(searchTextFile(home, key), 'utf8')) as SearchText;
+    // Made from an older version of the log: read the log instead.
+    if (text.version !== 1 || !text.print.startsWith(print)) text = null;
+  } catch {
+    text = null;
+  }
+  texts.set(key, { print, text });
+  return text;
+}
+
+export interface SearchOptions {
+  signal?: AbortSignal;
+  workerFile?: string;
+  /** Flightreel's own folder, where the search texts are. */
+  home?: string;
+}
+
+/**
+ * Search every session, newest first, and report each session with matches as
+ * it is found. Sessions with a search text answer from it at once. The logs are
+ * read only for sessions without one and, for "Everything", for command output,
+ * inputs and diffs, which the search text leaves out.
+ */
 export async function search(
   entries: readonly IndexEntry[],
   query: string,
   kind: SearchKind,
   send: (event: SearchEvent) => void,
-  opts: { signal?: AbortSignal; workerFile?: string } = {},
+  opts: SearchOptions = {},
 ): Promise<void> {
   const { signal } = opts;
   const start = performance.now();
@@ -138,47 +178,78 @@ export async function search(
     return;
   }
   const todo = [...entries].sort((a, b) => b.file.mtimeMs - a.file.mtimeMs);
+  const found = new Map<string, SessionHits>();
+  const report = (entry: IndexEntry, hits: SessionHits) => {
+    const known = found.get(hits.key);
+    const merged = known ? mergeHits(known, hits) : hits;
+    found.set(hits.key, merged);
+    send({ type: 'session', ...merged });
+  };
+  const sessionOf = (
+    entry: IndexEntry,
+    f: Omit<FileHits, 'hits' | 'more'>,
+  ): Omit<SessionHits, 'hits' | 'more'> => ({
+    key: sessionKey(entry.file.file),
+    agent: entry.file.agent,
+    title: entry.meta?.title || f.title,
+    cwd: f.cwd && tildePath(f.cwd, os.homedir()),
+    endedAt: entry.meta?.endedAt ?? f.endedAt,
+  });
+
+  // 1. From the search texts: no log is read.
+  const home = opts.home ?? flightreelHome();
+  const unread: IndexEntry[] = [];
+  for (const entry of todo) {
+    if (signal?.aborted) return;
+    const text = await searchText(home, entry);
+    if (!text) {
+      unread.push(entry);
+      continue;
+    }
+    const result = findInIndex(text.steps, pattern, kind, text.cwd);
+    if (result.hits.length) {
+      report(entry, {
+        ...sessionOf(entry, { title: text.title, cwd: text.cwd, endedAt: null }),
+        ...result,
+      });
+    }
+  }
+
+  // 2. From the logs: sessions without a search text, and what it leaves out.
+  const deep = kind === 'all' ? todo : unread;
+  const indexed = new Set(todo.filter((e) => !unread.includes(e)));
   const workers = searcher(opts.workerFile, signal);
   let done = 0;
-  let sessions = 0;
-  let hits = 0;
   let reported = 0;
   try {
-    await mapLimit(todo, workers.size, async (entry) => {
+    await mapLimit(deep, workers.size, async (entry) => {
       if (signal?.aborted) return;
-      let found: FileHits | null = null;
+      let hits: FileHits | null = null;
       // The list knows every file a session changed: no need to read the ones without it.
       const files = entry.summary?.stats.files;
       const skip = kind === 'files' && files && !Object.keys(files).some((p) => pattern.test(p));
+      const what = indexed.has(entry) ? 'deep' : kind;
       try {
-        if (!skip) found = await workers.run({ file: entry.file, query, kind });
+        if (!skip) hits = await workers.run({ file: entry.file, query, kind: what });
       } catch {
         // A log that can't be read has no results; the list already shows why.
       }
       done++;
       if (signal?.aborted) return;
-      if (found) {
-        sessions++;
-        hits += found.hits.length + found.more;
-        send({
-          type: 'session',
-          key: sessionKey(entry.file.file),
-          agent: entry.file.agent,
-          ...found,
-          title: entry.meta?.title || found.title,
-          endedAt: entry.meta?.endedAt ?? found.endedAt,
-        });
+      if (hits) {
+        report(entry, { ...sessionOf(entry, hits), hits: hits.hits, more: hits.more });
       }
       // Not after every file: a search of hundreds of small logs would send hundreds of lines.
-      if (done === todo.length || performance.now() - reported > 150) {
+      if (done === deep.length || performance.now() - reported > 150) {
         reported = performance.now();
-        send({ type: 'progress', done, total: todo.length });
+        send({ type: 'progress', done, total: deep.length });
       }
     });
   } finally {
     workers.close();
   }
-  if (!signal?.aborted) {
-    send({ type: 'done', sessions, hits, ms: Math.round(performance.now() - start) });
-  }
+  if (signal?.aborted) return;
+  let hits = 0;
+  for (const s of found.values()) hits += s.hits.length + s.more;
+  send({ type: 'done', sessions: found.size, hits, ms: Math.round(performance.now() - start) });
 }

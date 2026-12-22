@@ -23,6 +23,7 @@ import { Timeline, type TimelineHandle } from '../timeline/Timeline';
 import { SessionHead, SessionProblems } from './SessionHead';
 import { SummaryPanel } from './SummaryPanel';
 import type { SessionSource } from './source';
+import { agentPath } from './agentPath';
 import { useTimeline } from './useTimeline';
 import './session.css';
 
@@ -53,7 +54,11 @@ export function SessionView(props: SessionViewProps) {
   const { detail, source, hrefOf, step, back, autoplay = false } = props;
   const { session, agents, home } = detail;
   const { cwd } = session.meta;
-  const { rows, levels, openRuns, runs, actions } = useTimeline(session.steps, source, hrefOf);
+  const { rows, levels, openRuns, runs, actions, openAgents } = useTimeline(
+    session.steps,
+    source,
+    hrefOf,
+  );
   const touched = useMemo(() => touchFinder(agents, cwd), [agents, cwd]);
   const touches = useMemo(() => session.steps.map(touched), [session.steps, touched]);
 
@@ -90,6 +95,7 @@ export function SessionView(props: SessionViewProps) {
   // A step to scroll to. A new object each time, so the same step can be asked for twice.
   const [target, setTarget] = useState(step === null ? null : { id: step });
   const reached = useRef<object | null>(null);
+  const opened = useRef<object | null>(null);
   /** Show one step among all the others. */
   const goTo = (id: string) => {
     setTarget({ id });
@@ -105,10 +111,17 @@ export function SessionView(props: SessionViewProps) {
     // Not before the timeline shows all steps again.
     if (!target || reached.current === target || shown !== view) return;
     const at = visible.findIndex((r) => r.step.id === target.id);
-    if (at === -1) return;
+    if (at === -1) {
+      // A step inside subagents: open them, and come back when their steps are there.
+      if (opened.current === target) return;
+      opened.current = target;
+      const path = agentPath(target.id, agents, session.steps);
+      if (path.length) openAgents(path, (id) => Object.hasOwn(agents, id));
+      return;
+    }
     reached.current = target;
     timeline.current?.reveal(at);
-  }, [target, visible, shown, view]);
+  }, [target, visible, shown, view, agents, session.steps, openAgents]);
 
   const move = (by: number) => {
     if (visible.length === 0) return;

@@ -2,11 +2,14 @@ import { existsSync } from 'node:fs';
 import os from 'node:os';
 import { Worker } from 'node:worker_threads';
 import type { SessionFile } from './discover.js';
-import { scanSession, type SessionSummary } from './scan.js';
+import type { IndexedStep } from '../core/search.js';
+import { scanForIndex, type SessionSummary } from './scan.js';
 import { mapLimit } from './subagents.js';
 
 /** `ms` is how long the read took. */
-export type ScanResult = ({ summary: SessionSummary } | { error: string }) & { ms: number };
+export type ScanResult = (
+  { summary: SessionSummary; search: IndexedStep[] } | { error: string }
+) & { ms: number };
 export interface ScanReply {
   id: number;
   result: ScanResult;
@@ -19,7 +22,7 @@ export async function scanOne(f: SessionFile): Promise<ScanResult> {
   const start = performance.now();
   const ms = () => performance.now() - start;
   try {
-    return { summary: await scanSession(f), ms: ms() };
+    return { ...(await scanForIndex(f)), ms: ms() };
   } catch (err) {
     return { error: (err as Error).message, ms: ms() };
   }

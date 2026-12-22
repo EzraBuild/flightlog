@@ -1,9 +1,17 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import type { Step, ToolStep } from '../../src/core/model';
-import { findInSteps, HITS_PER_SESSION, snippet, type SearchEvent } from '../../src/core/search';
+import {
+  findInIndex,
+  findInSteps,
+  HITS_PER_SESSION,
+  indexSteps,
+  mergeHits,
+  snippet,
+  type SearchEvent,
+} from '../../src/core/search';
 import { findPattern } from '../../src/core/text';
 import { SessionIndex } from '../../src/node/index-store';
 import { mightContain, search } from '../../src/node/search';
@@ -113,5 +121,77 @@ describe('reading logs', () => {
     const none: SearchEvent[] = [];
     await search(entries, 'pnpm', 'all', (e) => none.push(e), { signal: stop.signal });
     expect(none).toEqual([]);
+  });
+});
+
+describe('the search index', () => {
+  const steps: Step[] = [
+    prompt('p', 'Why does auth.ts fail?'),
+    edit('e', '/app/src/auth.ts'),
+    bash('b', 'pnpm test auth', 'secret output words'),
+    { ...bash('a1.s4', 'git log --oneline'), agentId: 'a1' },
+  ];
+
+  it('keeps prompts, commands, files and titles, but not output', () => {
+    const indexed = indexSteps(steps);
+    expect(indexed.map((e) => e.s)).toEqual(['p', 'e', 'b', 'a1.s4']);
+    expect(JSON.stringify(indexed)).not.toContain('secret output words');
+    const find = (q: string, kind: Parameters<typeof findInIndex>[2]) =>
+      findInIndex(indexed, findPattern(q)!, kind, '/app').hits.map((h) => [h.stepId, h.text]);
+    expect(find('auth.ts', 'files')).toEqual([['e', 'src/auth.ts']]);
+    expect(find('git log', 'commands')).toEqual([['a1.s4', 'git log --oneline']]);
+    expect(find('auth', 'all').map(([id]) => id)).toEqual(['p', 'e', 'b']);
+    expect(find('secret output', 'all')).toEqual([]);
+  });
+
+  it('merges results from the index and the log without a step twice', () => {
+    const hit = (stepId: string, ts: number) => ({
+      stepId,
+      ts,
+      label: 'Run',
+      text: '',
+      failed: false,
+    });
+    const base = { key: 'k', agent: 'claude-code' as const, title: 't', cwd: null, endedAt: null };
+    const merged = mergeHits(
+      { ...base, hits: [hit('a', 3), hit('b', 1)], more: 0 },
+      { ...base, hits: [hit('b', 1), hit('c', 2)], more: 4 },
+    );
+    expect(merged.hits.map((h) => h.stepId)).toEqual(['b', 'c', 'a']);
+    expect(merged.more).toBe(4);
+  });
+
+  it('is written while the list reads, and answers with steps of subagents too', async () => {
+    const root = mkdtempSync(path.join(os.tmpdir(), 'flightreel-search-index-'));
+    writeDemoHome(root);
+    const home = demoFolders(root);
+    const cache = path.join(root, 'cache');
+    const index = new SessionIndex({
+      roots: {
+        claude: path.join(home.claude, 'projects'),
+        codex: path.join(home.codex, 'sessions'),
+        gemini: path.join(home.gemini, '.gemini', 'tmp'),
+      },
+      home: cache,
+    });
+    await index.open();
+    await index.refresh();
+    expect(readdirSync(path.join(cache, 'search'))).toHaveLength(16);
+    const events: SearchEvent[] = [];
+    await search(
+      [...index.entries.values()],
+      'git log --oneline',
+      'commands',
+      (e) => events.push(e),
+      {
+        home: cache,
+      },
+    );
+    const sessions = events.filter((e) => e.type === 'session');
+    expect(sessions).toHaveLength(1);
+    expect(sessions[0]!.hits[0]!.stepId).toMatch(/^a7c41e09b2d83f516\./);
+    // No log was read: the index answered.
+    expect(events.some((e) => e.type === 'progress')).toBe(false);
+    rmSync(root, { recursive: true, force: true });
   });
 });

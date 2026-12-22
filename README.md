@@ -12,7 +12,7 @@ The GIF is a real Claude Code session, exported with Flightreel. Nothing in it i
 - **Timeline.** Prompts, agent messages, thinking, commands with their output, and edits as diffs with code colours. Failures are red, pauses are marked, and each step shows its tokens and cost. Filter to prompts, edits, commands or errors, and search inside the session.
 - **Replay.** Play a session back at 1x to 20x. Long pauses are shortened. Files light up in the file tree as the agent touches them, with running +/− counts.
 - **Summary.** "Changed 12 files (+340 −90), ran 23 commands (2 failed), 41m 05s, ~$1.20", with the cost per model.
-- **Search across sessions.** "When did the agent change auth.ts?" Search changed files, commands, prompts or messages in every session, and open the answer at that step.
+- **Search across sessions.** "When did the agent change auth.ts?" Search changed files, commands, prompts or messages in every session and its subagents, and open the answer at that step. These answer at once from a search index kept next to the list; "Everything" also reads command output and diffs from the logs.
 - **Export.** One HTML file that works offline and makes no network requests. Secrets are removed by default, and you see what was removed before you save.
 - **Live.** An open session updates while the agent is still working.
 - **Subagents.** Their steps sit under the step that started them, and are read when you open them.

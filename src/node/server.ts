@@ -132,9 +132,11 @@ export async function startServer(opts: ServerOptions): Promise<{ server: Server
       query,
       kind,
       (event) => res.write(JSON.stringify(event) + '\n'),
-      opts.searchWorker
-        ? { signal: stop.signal, workerFile: opts.searchWorker }
-        : { signal: stop.signal },
+      {
+        signal: stop.signal,
+        home: opts.index.home,
+        ...(opts.searchWorker ? { workerFile: opts.searchWorker } : {}),
+      },
     );
     res.end();
   };
