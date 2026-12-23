@@ -1,6 +1,6 @@
 # Launch kit (drafts)
 
-Nothing here has been posted. Post only after Flightreel is on npm, so that `npx flightreel` works and nobody else can take the name first.
+Nothing here has been posted. Flightreel has been on npm since 2026-12-23, so `npx flightreel` works.
 
 | File | For |
 |---|---|
