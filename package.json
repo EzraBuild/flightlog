@@ -1,10 +1,23 @@
 {
   "name": "flightreel",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "See exactly what your AI coding agent did: replayable, shareable timelines of agent sessions.",
+  "keywords": [
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "ai-agents",
+    "coding-agent",
+    "session",
+    "replay",
+    "timeline",
+    "transcript",
+    "cli"
+  ],
+  "homepage": "https://flightreel.pages.dev",
+  "author": "EzraBuild",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "bin": {
     "flightreel": "./dist/cli.mjs"
   },
@@ -30,7 +43,8 @@
     "perf": "vitest run --config vitest.perf.config.ts",
     "perf:scroll": "vite build --config vite.scroll.config.ts && playwright test --config playwright.perf.config.ts",
     "e2e": "playwright test",
-    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test"
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test",
+    "prepublishOnly": "pnpm build"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
