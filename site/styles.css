@@ -383,6 +383,22 @@ h3 {
 .get .lead {
   margin-top: 0;
 }
+.command {
+  display: inline-flex;
+  gap: 14px;
+  margin: 0 0 28px;
+  padding: 14px 20px;
+  border: 1px solid var(--line-strong);
+  background: var(--raised);
+  font: 18px var(--mono);
+}
+.command::before {
+  content: '$';
+  color: var(--faint);
+}
+.command code {
+  font: inherit;
+}
 .footer {
   display: flex;
   flex-wrap: wrap;

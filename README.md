@@ -19,19 +19,13 @@ The GIF is a real Claude Code session, exported with Flightreel. Nothing in it i
 
 ## Install
 
-Flightreel is not on npm yet. Once it is, it runs with one command:
+It needs Node.js 22.18 or later, on Windows, macOS or Linux. Run it with one command, no install and no account:
 
 ```sh
 npx flightreel
 ```
 
-Until then, run it from this repository. It needs Node.js 22.18 or later and pnpm:
-
-```sh
-pnpm install
-pnpm build
-node dist/cli.mjs
-```
+Or keep it installed: `npm install -g flightreel`, then `flightreel`.
 
 It starts a local server on `127.0.0.1:4747` (or the next free port) and opens your browser with a link that carries a key. The page needs that key, so other accounts on the same computer can't read your sessions. With `--no-open`, open the printed link yourself.
 
@@ -88,7 +82,11 @@ Costs are estimates at API list prices (see `src/core/pricing.ts` for the date a
 
 ## Develop
 
+In the repository, with pnpm:
+
 ```sh
+pnpm install
+pnpm build        # then: node dist/cli.mjs
 pnpm dev          # the viewer with hot reload, against a running flightreel
 pnpm check        # typecheck, lint, format, unit tests
 pnpm e2e          # browser tests (needs pnpm build)
@@ -100,4 +98,4 @@ pnpm perf:scroll  # 10,000-step scrolling and replay at 60 fps or more
 
 ## Licences
 
-Flightreel itself is not open source yet. It ships third-party code and the Geist fonts under their own licences; `dist/THIRD_PARTY_NOTICES.txt` lists them, and every exported file carries the same notices.
+Flightreel is under the MIT licence (`LICENSE`). It ships third-party code and the Geist fonts under their own licences; `dist/THIRD_PARTY_NOTICES.txt` lists them, and every exported file carries the same notices.
