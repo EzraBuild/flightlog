@@ -19,7 +19,7 @@
   "type": "module",
   "license": "MIT",
   "bin": {
-    "flightreel": "./dist/cli.mjs"
+    "flightreel": "dist/cli.mjs"
   },
   "files": [
     "dist"

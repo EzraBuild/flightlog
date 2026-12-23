@@ -1,8 +1,9 @@
 # Status
 
-Last updated: 2026-12-20
+Last updated: 2026-12-23
 
 ## Done
+- **On npm (#51):** `npx flightreel` works. flightreel 0.1.0 (MIT licence) was published on 2026-12-23 from `main` at 6127c52 and was `latest` on the registry 3 minutes later. For a new name npm first shows a `0.0.0-stage` placeholder; it is still in the version list. Checked from the registry in an empty folder, with empty log folders: the shasum equals the tarball tested before publishing, `--version` prints 0.1.0, the server prints its link with a 43-character key, `/api/sessions` answers 401 without the key, the link 302 with the cookie, and 200 with the cookie. The landing page was redeployed the same day and now shows `npx flightreel` and a link to the npm page; checked in the installed Chrome through Playwright at 1440, 1024 and 390 px in both themes, with a clean console and no overflow (`docs/screenshots/landing-get-*.png`).
 - **Landing page live:** https://flightreel.pages.dev (Cloudflare Pages project "flightreel", free plan, deployed on 2026-12-22 because the Vercel account had used its monthly limit). It plays a real Claude Code session, exported with Flightreel. Security headers from `site/_headers` are served; the page, the replay and all headers were checked with curl and in Chrome at 1440, 1024 and 390 px, with a clean console. Redeploy: copy `site/` without `vercel.json` to a folder, then `npx wrangler pages deploy <folder> --project-name flightreel --branch main`. The earlier copy at https://flightreel.vercel.app (Vercel project "flightreel", headers from `site/vercel.json`) was left as it is.
 - Competition check: `docs/COMPETITION.md`. Nothing does all of v1; agentvcr, claude-replay and agentsview each cover part of it.
 - Private repo `EzraBuild/flightlog`, `v1` milestone with 14 issues in build order. `main` only changes through pull requests.
@@ -30,8 +31,7 @@ Last updated: 2026-12-20
 - Local server: answers only to its own address, refuses requests from other websites, and the page can load or contact nothing else.
 
 ## Not done
-- Not on npm: the package is `private` until Ezra says to publish, so `npx flightreel` does not work yet. The landing page and README say so.
-- Browser checks were done in the installed Chrome through Playwright, at 1440, 1024 and 390 px with a clean console. Claude in Chrome could not open local addresses on 2026-12-17 and was not connected on 2026-12-19.
+- Browser checks were done in the installed Chrome through Playwright, at 1440, 1024 and 390 px with a clean console. Claude in Chrome could not open local addresses on 2026-12-17 and was not connected on 2026-12-19 and 2026-12-23.
 
 ## Risks
 - "Everything" still reads every main log for command output and diffs (4.6 to 7.3 s on 3.2 GB). Output and diffs inside subagents are not searched; their prompts, messages, commands and files are.
@@ -44,10 +44,9 @@ Last updated: 2026-12-20
 - File changes made by shell commands are visible only for Claude Code with the hooks installed, and only in git repositories. Codex and Gemini CLI have no such hooks here. The hook adds a little time to every shell command (`git add` on a copy of the index); in very large repositories that can be a second or more. Two commands running at the same time can show each other's changes.
 
 ## Ezra must decide or do
-- **Name:** the product is now called Flightreel (#25). `flightreel` is free on npm but not reserved, so someone else could take it until the first publish. The package stays `private` until Ezra says to publish.
 - **Optional:** buy flightreel.dev ($11.18 a year on 2026-12-17). Not bought.
 - **Trademark check** for "Flightreel" has not been done.
-- **Publish to npm** when ready: remove `"private": true`, choose a licence (now `UNLICENSED`), then `npm publish`. Until then someone else can take the name. After publishing, put `npx flightreel` on the landing page.
+- **Each npm release:** bump the version in `package.json` and `src/core/version.ts`, merge, then run `npm publish` yourself from an up-to-date `main` in your own terminal: npm asks you to approve each publish in the browser.
 - **Make the GitHub repo public** or not; the launch drafts link only to the site.
 - **Launch posts:** drafts in `docs/launch/`, nothing posted. Read each subreddit's rules on the day.
 - **Hosting:** the landing page is now on Cloudflare Pages (free plan). The old copy on Vercel is on the Hobby plan, which Vercel's terms limit to personal, non-commercial use (https://vercel.com/terms); keep it or remove it. A custom domain (such as flightreel.dev) can be added to the Cloudflare Pages project once bought.
