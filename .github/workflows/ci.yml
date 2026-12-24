@@ -45,9 +45,9 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
-      # The export budget needs the built export page.
+      # Unit tests check the built workers too, and the export budget needs the built export page.
       - run: pnpm build
+      - run: pnpm test
       - run: pnpm perf
 
   e2e:

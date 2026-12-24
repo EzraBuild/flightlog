@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -9,6 +9,10 @@ import { mapLimit } from '../../src/node/subagents';
 import { expandAll } from '../support/expand';
 
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'flightreel-sub-'));
+// Built by pnpm build. CI builds before the unit tests, so the workers are always checked there.
+const agentWorker = path.join(import.meta.dirname, '../../dist/agent-worker.mjs');
+if (process.env.CI && !existsSync(agentWorker))
+  throw new Error('dist/agent-worker.mjs is missing: build first');
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 let clock = Date.parse('2026-01-01T00:00:00Z');
@@ -58,6 +62,22 @@ async function load(main: object[], agents: Agents): Promise<Session> {
     idHint: full.meta.sessionId,
   });
   expect(await expandAll(open)).toEqual(full.steps);
+  if (existsSync(agentWorker)) {
+    // Reading the transcripts in worker threads must give exactly the same session.
+    const f = {
+      agent: 'claude-code' as const,
+      file,
+      size: 1,
+      mtimeMs: 1,
+      idHint: full.meta.sessionId,
+    };
+    const inThread = await OpenSession.open(f);
+    expect(await inThread.loadAll()).toEqual({ inWorkers: 0 });
+    const viaWorkers = await OpenSession.open(f);
+    expect(await viaWorkers.loadAll(agentWorker)).toEqual({ inWorkers: viaWorkers.parents().size });
+    expect(viaWorkers.session).toEqual(inThread.session);
+    expect(viaWorkers.session.steps).toEqual(full.steps);
+  }
   return full;
 }
 
