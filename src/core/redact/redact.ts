@@ -1,5 +1,5 @@
 import type { Clipped, Session, Step } from '../model.js';
-import { entropy, LABELS, looksSecret, RULES, SECRET_NAME, type Rule } from './rules.js';
+import { entropy, hintsIn, LABELS, looksSecret, RULES, SECRET_NAME, type Rule } from './rules.js';
 
 /**
  * Removes secrets and personal data from a session before it is shared.
@@ -151,8 +151,9 @@ export class Redactor {
     if (env) out = this.envValues(out, env);
     if (this.knownRe) out = out.replace(this.knownRe, (s) => this.hit('known', s));
     const lower = out.toLowerCase();
+    const hints = hintsIn(lower);
     for (const rule of RULES) {
-      if (!rule.hints.some((h) => lower.includes(h))) continue;
+      if (!rule.hints.some((h) => hints.has(h))) continue;
       out = this.apply(rule, out);
     }
     if (lower.includes('users') || lower.includes('home')) {

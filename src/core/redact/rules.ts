@@ -279,3 +279,31 @@ export const LABELS: Readonly<Record<string, string>> = {
   username: 'Your username',
   cut: 'Cut-off end of long text',
 };
+
+// Which hints a text holds, in one pass. Asking each rule's hints with `includes`
+// scanned a long text up to once per hint (96 of them).
+const HINTS = [...new Set(RULES.flatMap((r) => r.hints))].sort((a, b) => b.length - a.length);
+/** One or two characters, like "@": found almost everywhere, so cheaper to ask directly. */
+const SHORT_HINTS = HINTS.filter((h) => h.length <= 2);
+const LONG_HINTS = HINTS.filter((h) => h.length > 2);
+/** Longest first, so a match at a position is the longest hint that starts there. */
+const LONG_HINT_RE = new RegExp(
+  LONG_HINTS.map((h) => h.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&')).join('|'),
+  'g',
+);
+/** Every hint inside a long hint, itself included: finding one finds them all. */
+const HINTS_INSIDE = new Map(LONG_HINTS.map((h) => [h, HINTS.filter((o) => h.includes(o))]));
+
+/** The rule hints that occur in `lower`, which must be lower-cased already. */
+export function hintsIn(lower: string): Set<string> {
+  const found = new Set<string>();
+  for (const h of SHORT_HINTS) if (lower.includes(h)) found.add(h);
+  LONG_HINT_RE.lastIndex = 0;
+  for (let m = LONG_HINT_RE.exec(lower); m; m = LONG_HINT_RE.exec(lower)) {
+    if (!found.has(m[0])) for (const h of HINTS_INSIDE.get(m[0])!) found.add(h);
+    // Go on from the next character, not the end of the match: another hint can
+    // start inside this one and end after it.
+    LONG_HINT_RE.lastIndex = m.index + 1;
+  }
+  return found;
+}
