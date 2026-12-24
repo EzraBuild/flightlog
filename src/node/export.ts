@@ -26,12 +26,15 @@ export interface ExportFiles {
   grammars: string;
   /** Built worker script. Without it, the export runs in this thread. */
   worker?: string;
+  /** Built worker that reads subagent transcripts. Without it, they are read one by one. */
+  agentWorker?: string;
 }
 
 export const exportFiles = (dist: string): ExportFiles => ({
   template: path.join(dist, 'export', 'index.html'),
   grammars: path.join(dist, 'grammars'),
   worker: path.join(dist, 'export-worker.mjs'),
+  agentWorker: path.join(dist, 'agent-worker.mjs'),
 });
 
 export interface ExportResult {
@@ -129,7 +132,7 @@ export async function buildExport(
   if (opts.subagents === false) {
     for (const id of open.parents().keys()) agents[id] = { parent: null, stats: null };
     leftOut = open.parents().size;
-  } else await open.loadAll();
+  } else await open.loadAll(files.agentWorker);
 
   // Where the log is on this computer is nobody else's business.
   let session = { ...open.session, meta: { ...open.session.meta, file: '' } };

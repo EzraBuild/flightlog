@@ -1,8 +1,17 @@
+import { existsSync } from 'node:fs';
 import { open as openFile, stat } from 'node:fs/promises';
 import type { Session, Step, SubagentRun, ToolStep } from '../core/model.js';
 import { ClaudeParser } from '../core/parse/claude.js';
 import { CodexParser } from '../core/parse/codex.js';
 import type { SeenRecords } from '../core/parse/common.js';
+import {
+  addSeen,
+  AgentReaders,
+  emptySeen,
+  readAgent,
+  type AgentJob,
+  type AgentRead,
+} from './agent-read.js';
 import type { SessionFile } from './discover.js';
 import { readLines } from './lines.js';
 import { flightreelHome } from './home.js';
@@ -55,6 +64,8 @@ export class OpenSession {
   /** Each step as JSON, made again only when the step is new or the parser changed it. */
   private readonly json = new WeakMap<Step, string>();
   private readonly starts = new Map<string, Promise<number | null>>();
+  /** Transcripts read by workers for loadAll, not placed in the session yet. */
+  private readonly ahead = new Map<string, AgentRead>();
   private growing: Promise<unknown> = Promise.resolve();
   /** Records of the main log, which forked subagents copy. Grows with the log. */
   private readonly mainSeen: SeenRecords | null;
@@ -170,15 +181,69 @@ export class OpenSession {
     });
   }
 
-  /** Load every subagent at any depth, in place. For exports, which need all of them. */
-  async loadAll(steps: Step[] = this.current.steps): Promise<void> {
+  /**
+   * Load every subagent at any depth, in place. For exports, which need all of them.
+   * With a built worker file, the transcripts are read in worker threads first; they
+   * are still placed here one by one, in the same order as without. Says how many
+   * transcripts the workers read.
+   */
+  async loadAll(workerFile?: string): Promise<{ inWorkers: number }> {
+    const inWorkers =
+      workerFile && this.mainSeen && existsSync(workerFile) ? await this.readAhead(workerFile) : 0;
+    try {
+      await this.loadSteps(this.current.steps);
+    } finally {
+      this.ahead.clear();
+    }
+    return { inWorkers };
+  }
+
+  private async loadSteps(steps: Step[]): Promise<void> {
     for (const s of steps) {
       if (s.kind !== 'tool' || !s.subagent?.unloaded) continue;
       s.subagent.steps = await this.subagentSteps(s.subagent.agentId);
       delete s.subagent.unloaded;
       this.json.delete(s);
-      await this.loadAll(s.subagent.steps);
+      await this.loadSteps(s.subagent.steps);
     }
+  }
+
+  /**
+   * Read the transcripts not loaded yet in worker threads, parents before children:
+   * a subagent needs the records of its ancestors, since a fork copies them. One a
+   * worker could not read is read here later, as without workers.
+   */
+  private async readAhead(workerFile: string): Promise<number> {
+    const levels: AgentFile[][] = [];
+    for (const a of this.agents.values()) {
+      if (!this.loaded.has(a.id)) (levels[this.ancestors(a).length] ??= []).push(a);
+    }
+    const readers = new AgentReaders(workerFile, this.mainSeen!);
+    let read = 0;
+    try {
+      for (const level of levels) {
+        if (!level) continue;
+        const ready: { agent: AgentFile; job: AgentJob }[] = [];
+        for (const agent of level) {
+          const ancestors = this.ancestors(agent);
+          if (ancestors.some((a) => !this.ahead.has(a.id))) continue;
+          const extra = ancestors.length ? emptySeen() : null;
+          for (const a of ancestors) addSeen(extra!, this.ahead.get(a.id)!.seen);
+          ready.push({ agent, job: { file: agent.file, agentId: agent.id, extra } });
+        }
+        // Largest first, so no big transcript starts last while the other workers wait.
+        ready.sort((x, y) => sizeOf(y.agent) - sizeOf(x.agent));
+        const reads = await readers.read(ready.map((r) => r.job));
+        reads.forEach((r, i) => {
+          if (r instanceof Error) return;
+          this.ahead.set(ready[i]!.agent.id, r);
+          read++;
+        });
+      }
+    } finally {
+      await readers.close();
+    }
+    return read;
   }
 
   /** Steps of one subagent. Its own subagents are listed but not loaded. */
@@ -211,26 +276,20 @@ export class OpenSession {
   }
 
   private async read(agent: AgentFile): Promise<Loaded> {
-    // Forks copy history from any ancestor, so those records must be known first.
-    const main = this.mainSeen!;
-    const inherited: SeenRecords = {
-      uuids: new Set(main.uuids),
-      messageIds: new Set(main.messageIds),
-      toolIds: new Set(main.toolIds),
-    };
-    for (const a of this.ancestors(agent)) {
-      const { seen } = await this.load(a);
-      for (const v of seen.uuids) inherited.uuids.add(v);
-      for (const v of seen.messageIds) inherited.messageIds.add(v);
-      for (const v of seen.toolIds) inherited.toolIds.add(v);
+    let read = this.ahead.get(agent.id);
+    if (read) this.ahead.delete(agent.id);
+    else {
+      // Forks copy history from any ancestor, so those records must be known first.
+      const ancestors = this.ancestors(agent);
+      const extra = ancestors.length ? emptySeen() : null;
+      for (const a of ancestors) addSeen(extra!, (await this.load(a)).seen);
+      read = await readAgent({ file: agent.file, agentId: agent.id, extra }, this.mainSeen!);
     }
-    const parser = new ClaudeParser({ file: agent.file, agentId: agent.id, inherited });
-    await readLines(agent.file, parser);
-    const { steps } = parser.finish();
+    const { steps, seen } = read;
     // The hook gives commands of subagents the session's own id.
     attachSnapshots(steps, this.current.meta.sessionId, flightreelHome());
     await this.linkChildren(agent.id, steps, this.current.warnings.notes);
-    return { steps, seen: parser.seen };
+    return { steps, seen };
   }
 
   /** Parents of an agent, outermost first. Empty for agents started by the main session. */
@@ -323,6 +382,9 @@ export class OpenSession {
     return run;
   }
 }
+
+/** Bytes in a transcript when it was listed. */
+const sizeOf = (a: AgentFile) => Number(a.print.split(':')[0]) || 0;
 
 /** Read a log from the start, keeping the parser to read on later. */
 async function startReading<P extends ClaudeParser | CodexParser>(
