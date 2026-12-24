@@ -15,6 +15,13 @@
     "cli"
   ],
   "homepage": "https://flightreel.pages.dev",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/EzraBuild/flightlog.git"
+  },
+  "bugs": {
+    "url": "https://github.com/EzraBuild/flightlog/issues"
+  },
   "author": "EzraBuild",
   "type": "module",
   "license": "MIT",

@@ -80,6 +80,10 @@ Agents delete old sessions by themselves:
 
 Costs are estimates at API list prices (see `src/core/pricing.ts` for the date and the sources), worked out per model response, including long-prompt prices, cache writes and fast mode. People on a subscription pay a fixed fee instead. A model without a known price shows "Unknown", never a guess. Claude Code's own recorded total is shown next to the estimate when the log has one.
 
+## Problems and ideas
+
+Open an issue at https://github.com/EzraBuild/flightlog/issues. Leave session content out of it: logs can hold your code, paths and secrets.
+
 ## Develop
 
 In the repository, with pnpm:
