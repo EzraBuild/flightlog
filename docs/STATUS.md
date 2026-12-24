@@ -1,9 +1,10 @@
 # Status
 
-Last updated: 2026-12-23
+Last updated: 2026-12-24
 
 ## Done
 - **On npm (#51):** `npx flightreel` works. flightreel 0.1.0 (MIT licence) was published on 2026-12-23 from `main` at 6127c52 and was `latest` on the registry 3 minutes later. For a new name npm first shows a `0.0.0-stage` placeholder; it is still in the version list. Checked from the registry in an empty folder, with empty log folders: the shasum equals the tarball tested before publishing, `--version` prints 0.1.0, the server prints its link with a 43-character key, `/api/sessions` answers 401 without the key, the link 302 with the cookie, and 200 with the cookie. The landing page was redeployed the same day and now shows `npx flightreel` and a link to the npm page; checked in the installed Chrome through Playwright at 1440, 1024 and 390 px in both themes, with a clean console and no overflow (`docs/screenshots/landing-get-*.png`).
+- Node versions (#54): CI now also runs the unit and browser tests on Node 22.18.0, the oldest version `package.json` allows; everything else runs on Node 24. The published 0.1.0 passes all 375 unit and 51 browser tests on Node 22.18.0. From the next release, an older Node.js gets "needs Node.js 22.18.0 or later" and exit 1 before anything else loads, instead of the first error it hits (npm only warns about `engines`); CI checks that message on Node 20.
 - **Landing page live:** https://flightreel.pages.dev (Cloudflare Pages project "flightreel", free plan, deployed on 2026-12-22 because the Vercel account had used its monthly limit). It plays a real Claude Code session, exported with Flightreel. Security headers from `site/_headers` are served; the page, the replay and all headers were checked with curl and in Chrome at 1440, 1024 and 390 px, with a clean console. Redeploy: copy `site/` without `vercel.json` to a folder, then `npx wrangler pages deploy <folder> --project-name flightreel --branch main`. The earlier copy at https://flightreel.vercel.app (Vercel project "flightreel", headers from `site/vercel.json`) was left as it is.
 - Competition check: `docs/COMPETITION.md`. Nothing does all of v1; agentvcr, claude-replay and agentsview each cover part of it.
 - Private repo `EzraBuild/flightlog`, `v1` milestone with 14 issues in build order. `main` only changes through pull requests.

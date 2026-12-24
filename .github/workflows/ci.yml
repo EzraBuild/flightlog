@@ -75,6 +75,47 @@ jobs:
             test-results
           retention-days: 7
 
+  oldest-node:
+    # package.json promises Node 22.18 or later; everything else runs on Node 24.
+    name: Oldest Node (22.18.0)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22.18.0
+          cache: pnpm
+      - run: node --version
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      # An older Node must get a clear message, not the first error it hits.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - name: Older Node gets a clear message
+        shell: bash
+        run: |
+          node --version | grep -q '^v20\.' || { echo "expected Node 20, got $(node --version)"; exit 1; }
+          set +e
+          out=$(node dist/cli.mjs --version 2>&1)
+          code=$?
+          set -e
+          echo "$out"
+          test "$code" -eq 1
+          grep -q 'needs Node.js 22.18.0 or later, and this is Node.js 20\.' <<<"$out"
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report-oldest-node
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
   e2e-other:
     name: Browser tests (${{ matrix.os }})
     strategy:
