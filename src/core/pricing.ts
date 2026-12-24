@@ -1,7 +1,7 @@
 import { totalTokens, type Usage } from './model.js';
 
 /**
- * API list prices in USD per million tokens, read on 2026-12-17 from:
+ * API list prices in USD per million tokens, read on 2026-12-24 from:
  * - https://platform.claude.com/docs/en/about-claude/pricing
  * - https://developers.openai.com/api/docs/pricing
  * - https://aistudio.google.com/docs/pricing
@@ -11,7 +11,7 @@ import { totalTokens, type Usage } from './model.js';
  * has no cost, never a guessed one. Raise INDEX_VERSION when a price changes,
  * because costs are stored in the cache index.
  */
-export const PRICES_DATE = '2026-12-17';
+export const PRICES_DATE = '2026-12-24';
 
 /** Where the prices come from, to show next to a cost. */
 export const PRICE_PAGES = [
@@ -75,6 +75,7 @@ const PRICES: Record<string, Price> = {
   'claude-mythos-5-1': FABLE_5_1,
   'claude-fable-5': FABLE_5,
   'claude-mythos-5': FABLE_5,
+  'claude-opus-5-6': { ...rate(4, 5, 8, 0.2, 20), fast: 2 },
   'claude-opus-5-5': { ...rate(4, 5, 8, 0.2, 20), fast: 2 },
   'claude-opus-5': { ...OPUS, fast: 2 },
   'claude-opus-4-8': OPUS,
@@ -83,6 +84,7 @@ const PRICES: Record<string, Price> = {
   'claude-opus-4-5': OPUS,
   'claude-opus-4-1': OPUS_4,
   'claude-opus-4': OPUS_4,
+  'claude-sonnet-5-6': rate(2, 2.5, 4, 0.1, 10),
   'claude-sonnet-5-5': rate(2, 2.5, 4, 0.1, 10),
   'claude-sonnet-5': rate(2, 2.5, 4, 0.2, 10),
   'claude-sonnet-4-6': SONNET_4,
