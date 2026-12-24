@@ -2,6 +2,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import type { Session, Step, ToolStep } from '../../src/core/model';
 import { redactSession, Redactor, type RedactOptions } from '../../src/core/redact/redact';
+import { hintsIn, RULES } from '../../src/core/redact/rules';
 import { loadSession } from '../../src/node/load';
 import { an, hex, IN_CONTEXT, privateKey, TOKENS, word } from '../support/fake-secrets';
 
@@ -378,5 +379,49 @@ describe('redactSession', () => {
     const { session: out } = redactSession(s);
     expect(dump(out)).not.toContain('/home/dev');
     expect(out.steps).toHaveLength(s.steps.length);
+  });
+});
+
+describe('rule hints in one pass', () => {
+  const HINTS = [...new Set(RULES.flatMap((r) => r.hints))];
+  const naive = (lower: string) => new Set(HINTS.filter((h) => lower.includes(h)));
+  const same = (text: string) =>
+    expect([...hintsIn(text)].sort(), text).toEqual([...naive(text)].sort());
+
+  it('finds every hint alone', () => {
+    for (const h of HINTS) {
+      expect(hintsIn(`x ${h} y`).has(h), h).toBe(true);
+      same(`x ${h} y`);
+      same(h);
+    }
+    same('');
+    same('nothing to see here');
+  });
+
+  it('finds hints that touch, overlap or sit inside each other', () => {
+    same(HINTS.join(''));
+    same([...HINTS].reverse().join(''));
+    // A hint that starts inside another one and ends after it.
+    for (const a of HINTS) for (const b of HINTS) if (a.length > 2) same(a.slice(0, -1) + b);
+  });
+
+  it('agrees with asking each hint on mixed text', () => {
+    // Pieces of hints and filler, from a fixed seed so a failure can be replayed.
+    let seed = 7;
+    const rand = (n: number) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return seed % n;
+    };
+    for (let i = 0; i < 3000; i++) {
+      let text = '';
+      const parts = 1 + rand(8);
+      for (let p = 0; p < parts; p++) {
+        const h = HINTS[rand(HINTS.length)]!;
+        const from = rand(2) ? 0 : rand(h.length);
+        text +=
+          h.slice(from, from + 1 + rand(h.length)) + ' -_:@~.'.charAt(rand(7)).repeat(rand(2));
+      }
+      same(text);
+    }
   });
 });
