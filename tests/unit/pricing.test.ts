@@ -19,6 +19,18 @@ describe('costOf', () => {
     expect(cost('gpt-5.3-codex', { input: M, cacheRead: M, output: M })).toBeCloseTo(15.925);
   });
 
+  it('knows Claude Opus 5.6 and Sonnet 5.6 (pricing page, 2026-12-24)', () => {
+    expect(cost('claude-opus-5-6', { input: M, cacheWrite5m: M, cacheWrite1h: M })).toBeCloseTo(17);
+    expect(cost('claude-opus-5-6', { cacheRead: M, output: M })).toBeCloseTo(20.2);
+    expect(cost('claude-opus-5-6', { output: M }, null, true)).toBeCloseTo(40);
+    expect(cost('claude-opus-5-6[1m]', { output: M })).toBeCloseTo(20);
+    expect(cost('claude-sonnet-5-6', { input: M, cacheWrite5m: M, cacheWrite1h: M })).toBeCloseTo(
+      8.5,
+    );
+    expect(cost('claude-sonnet-5-6', { cacheRead: M, output: M })).toBeCloseTo(10.1);
+    expect(cost('claude-sonnet-5-6', { output: M }, null, true)).toBeNull();
+  });
+
   it('does not count thinking twice: it is part of the output', () => {
     expect(cost('claude-opus-5-5', { output: M, reasoning: M })).toBeCloseTo(20);
   });
