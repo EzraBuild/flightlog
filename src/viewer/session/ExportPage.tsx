@@ -105,9 +105,11 @@ export function ExportPage({ id }: { id: string }) {
         <div className="export-preview" aria-live="polite">
           <h2 className="label section-label">What is removed</h2>
           {state.state === 'loading' && (
-            <p className="dim" role="status">
-              Reading the whole session{choice.redact ? ' and looking for secrets' : ''}.
-            </p>
+            <Waiting
+              key={`${params}-${attempt}`}
+              redact={choice.redact}
+              subagents={choice.subagents}
+            />
           )}
           {state.state === 'error' && (
             <div role="alert">
@@ -123,6 +125,24 @@ export function ExportPage({ id }: { id: string }) {
         </div>
       </section>
     </main>
+  );
+}
+
+/** Very large sessions take a while: show that it is still going, and what makes it faster. */
+function Waiting({ redact, subagents }: { redact: boolean; subagents: boolean }) {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const start = Date.now();
+    const timer = setInterval(() => setSeconds(Math.floor((Date.now() - start) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <p className="dim" role="status">
+      Reading the whole session{redact ? ' and looking for secrets' : ''}.
+      {/* Not read out every second: the sentences around it are enough. */}
+      {seconds >= 3 && <span aria-hidden="true"> {seconds} s so far.</span>}
+      {subagents && seconds >= 5 && ' Leaving out subagents is much faster.'}
+    </p>
   );
 }
 
