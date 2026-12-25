@@ -57,6 +57,22 @@ test('exports a session as one file that plays with the network off', async ({
   await offline.close();
 });
 
+test('says how long a slow export has been reading, and what is faster', async ({ page }) => {
+  await openSession(page, FEATURED);
+  // Hold the answer back, as for a session with hundreds of subagents.
+  await page.route(/\/api\/sessions\/[^/]+\/export\?/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 6_500));
+    await route.continue();
+  });
+  await page.getByRole('link', { name: 'Export' }).click();
+  const status = page.locator('.export-preview').getByRole('status');
+  await expect(status).toHaveText('Reading the whole session and looking for secrets.');
+  await expect(status).toContainText(/\d+ s so far\./, { timeout: 5_000 });
+  await expect(status).toContainText('Leaving out subagents is much faster.', { timeout: 5_000 });
+  await expect(page.getByRole('table')).toBeVisible({ timeout: 15_000 });
+  await expect(status).toHaveCount(0);
+});
+
 test('warns when nothing is removed, and can leave file contents out', async ({ page }) => {
   await openSession(page, FEATURED);
   await page.getByRole('link', { name: 'Export' }).click();
