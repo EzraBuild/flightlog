@@ -23,6 +23,6 @@ Some things I learned on the way:
 
 Everything runs locally: `npx flightreel` starts a server on 127.0.0.1 and opens your browser. No account, no upload.
 
-The replay on the page is a real Claude Code session, exported with Flightreel.
+The replay on the page is a real Claude Code session, exported with Flightreel. The code is MIT-licensed: https://github.com/EzraBuild/flightlog
 
 I'd like to hear what you would use it for, and which agents to support next.

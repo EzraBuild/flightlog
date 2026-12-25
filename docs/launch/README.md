@@ -13,6 +13,6 @@ Nothing here has been posted. Flightreel has been on npm since 2026-12-23, so `n
 
 Before posting:
 - The drafts link to https://flightreel.pages.dev. Check that the replay on it plays on the day.
-- Make the repository public or remove the GitHub link, whichever is true by then.
+- The repository is public (https://github.com/EzraBuild/flightlog, MIT licence); the drafts link to it as well.
 - Read each subreddit's rules in its sidebar on the day. Reddit could not be read automatically on 2026-12-19, so the notes in the Reddit drafts come from other sites.
 - Be there to answer comments for the first few hours.
