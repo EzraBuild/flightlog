@@ -82,7 +82,7 @@ Costs are estimates at API list prices (see `src/core/pricing.ts` for the date a
 
 ## Problems and ideas
 
-Open an issue at https://github.com/EzraBuild/flightlog/issues. Leave session content out of it: logs can hold your code, paths and secrets.
+Open an issue at https://github.com/EzraBuild/flightlog/issues. Leave session content out of it: logs can hold your code, paths and secrets. For a security problem, do not open an issue: see `SECURITY.md`.
 
 ## Develop
 
