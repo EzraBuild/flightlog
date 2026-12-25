@@ -25,3 +25,4 @@ Also in there:
 - live updates while the agent works
 
 https://flightreel.pages.dev
+https://github.com/EzraBuild/flightlog
