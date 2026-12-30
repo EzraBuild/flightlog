@@ -62,6 +62,15 @@ push({ ...base(), type: 'attachment', attachment: { type: 'file', path: `${cwd}/
 push({ ...base(), type: 'assistant', message: { model: 'claude-opus-5-5', id: 'msg_r1', type: 'message', role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_read', name: 'Read', input: { file_path: `${cwd}/config.ts` } }], usage: { input_tokens: 5, output_tokens: 20, cache_read_input_tokens: 900 } }, uuid: uuid(), timestamp: ts() });
 push({ ...base(), type: 'user', message: { role: 'user', content: [{ tool_use_id: 'toolu_read', type: 'tool_result', content: 'export const config = {};' }] }, uuid: uuid(), timestamp: ts(), toolUseResult: { type: 'text' } });
 
+// A declined call: the tool call and its error result, with the declined-call
+// sidecar record between them (written twice, the second time with person* fields).
+const declined = 'The tool call was declined: deploying needs approval.';
+const declinedCall = { id: 'toolu_deploy', name: 'Bash', input: { command: 'npm run deploy' }, at: ts(0), message: declined, fromHost: false, madeElsewhere: false, markers: [] };
+push({ ...base(), type: 'assistant', message: { model: 'claude-opus-5-5', id: 'msg_r3', type: 'message', role: 'assistant', content: [{ type: 'tool_use', id: 'toolu_deploy', name: 'Bash', input: { command: 'npm run deploy' } }], usage: { input_tokens: 5, output_tokens: 15, cache_read_input_tokens: 920 } }, uuid: uuid(), timestamp: ts() });
+push({ type: 'declined-call', sessionId: SID, call: declinedCall });
+push({ ...base(), type: 'user', message: { role: 'user', content: [{ type: 'tool_result', content: declined, is_error: true, tool_use_id: 'toolu_deploy' }] }, uuid: uuid(), timestamp: ts(), toolUseResult: declined, toolDenialKind: 'automode-blocked' });
+push({ type: 'declined-call', sessionId: SID, call: { ...declinedCall, personPostedAtMs: [], personSentAt: ts(0), personWroteAt: ts(0) } });
+
 // System events: some shown, some skipped.
 system('turn_duration', { durationMs: 41_000, messageCount: 4 });
 system('away_summary', { content: 'While you were away: read the config loader.' });

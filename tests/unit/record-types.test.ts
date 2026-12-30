@@ -14,10 +14,29 @@ describe('every kind of record seen in real Claude Code logs', () => {
     expect(s.warnings.corruptLines).toBe(0);
     expect(s.warnings.unknownRecords).toBe(0);
     expect(s.steps.filter((x) => x.kind === 'unknown')).toEqual([]);
-    for (const type of ['mode', 'api-request-blob', 'call-started', 'attachment', 'continued-in']) {
+    for (const type of [
+      'mode',
+      'api-request-blob',
+      'call-started',
+      'attachment',
+      'continued-in',
+      'declined-call',
+    ]) {
       expect(s.warnings.skipped[type], type).toBeGreaterThan(0);
     }
     expect(s.meta.title).toBe('Tidy up the config loader.');
+  });
+
+  it('shows a declined call once, as its tool step with the reason', async () => {
+    const s = await loadSession({ agent: 'claude-code', file, idHint: 'records' });
+    expect(s.warnings.skipped['declined-call']).toBe(2);
+    const deploys = s.steps.filter((x) => x.kind === 'tool' && x.toolId === 'toolu_deploy');
+    expect(deploys).toHaveLength(1);
+    expect(deploys[0]).toMatchObject({
+      name: 'Bash',
+      status: 'error',
+      output: { text: 'The tool call was declined: deploying needs approval.' },
+    });
   });
 
   it('shows the system events people need, with a clear name, and skips the rest', async () => {

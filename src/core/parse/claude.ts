@@ -52,6 +52,9 @@ const METADATA_TYPES = new Set([
   'artifact-comment-monitor',
   'continued-in',
   'attachment',
+  // A declined tool call. The call and its error result, with the same message,
+  // are in the log as tool_use and tool_result, so the step already shows it.
+  'declined-call',
 ]);
 
 /** Metadata types we read (titles, cost, links). */
