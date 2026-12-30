@@ -84,6 +84,25 @@ describe('session summary', () => {
     );
   });
 
+  it('counts calls that never ran apart: not commands, not errors', () => {
+    const declined: ToolStep = {
+      ...run('d', 200_000),
+      status: 'declined',
+      declinedBy: 'auto-mode',
+    };
+    const write: ToolStep = {
+      ...run('w', 210_000),
+      category: 'write',
+      status: 'declined',
+      declinedBy: 'person',
+    };
+    const s = summarize(session([run('r1', 120_000, true), declined, write]), {});
+    expect(s).toMatchObject({ commands: 1, commandsFailed: 1, errors: 1, declined: 2 });
+    expect(headline(s)).toBe(
+      'Changed no files, ran 1 command (1 failed), 2 calls declined, 1m 30s',
+    );
+  });
+
   it('counts subagents that are not loaded with their totals from the index', () => {
     const stats = {
       ...emptyStats(),

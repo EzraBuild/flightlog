@@ -186,6 +186,22 @@ test('shows what could not be read', async ({ page }) => {
   await expect(steps(page)).toHaveCount(1);
 });
 
+test('shows a call that never ran as declined, with the reason, not as a failure', async ({
+  page,
+}) => {
+  await openSession(page, 'Tidy up the config loader.', TROUBLE);
+  const deploy = step(page, 'npm run deploy');
+  await expect(deploy.getByText('Blocked by auto mode')).toBeVisible();
+  await expect(deploy.getByText('Blocked by auto mode')).toHaveAttribute(
+    'title',
+    'Auto mode blocked this call, so it did not run.',
+  );
+  await expect(deploy.getByText('deploying needs approval')).toBeVisible();
+  await expect(deploy.getByText('Failed')).toHaveCount(0);
+  await expect(page.getByText(/ran no commands, 1 call declined/)).toBeVisible();
+  await expect(page.getByText('1 declined call')).toBeVisible();
+});
+
 for (const width of [1440, 1024, 390]) {
   test(`fits a ${width}px window`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });

@@ -296,6 +296,11 @@ button.step-head:hover .expand {
   min-height: 20px;
   padding: 0 14px;
 }
+.code.wrap pre {
+  width: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .step[data-failed] .code:not(.diff) {
   border-color: color-mix(in srgb, var(--bad) 45%, var(--line));
 }

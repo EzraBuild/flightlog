@@ -79,7 +79,7 @@ test('shows what went wrong and still lists the rest', async ({ page }) => {
   await expect(page.getByText(/Could not read this session/)).toBeVisible();
   await expect(page.getByText('Could not read the Codex logs.')).toBeVisible();
   await expect(page.getByText('Could not save the list.')).toBeVisible();
-  await expect(rows(page)).toHaveCount(15);
+  await expect(rows(page)).toHaveCount(16);
 });
 
 test('shows a loading page until the first answer, and server errors', async ({ page }) => {

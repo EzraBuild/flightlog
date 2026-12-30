@@ -9,6 +9,8 @@ export interface Stats {
   commandsFailed: number;
   /** Failed tool calls plus error events. */
   errors: number;
+  /** Tool calls that never ran: declined, blocked or denied. Not errors, not commands. */
+  declined: number;
   /** Lines added and removed per changed file, by normalized path. */
   files: Record<string, { added: number; removed: number }>;
   /** Usage per model id ("unknown" when the log does not say). */
@@ -24,6 +26,7 @@ export const emptyStats = (): Stats => ({
   commands: 0,
   commandsFailed: 0,
   errors: 0,
+  declined: 0,
   // No prototype: keys come from logs, and one could be called `constructor`.
   files: Object.create(null) as Stats['files'],
   usage: Object.create(null) as Stats['usage'],
@@ -62,7 +65,8 @@ export function activeTime(steps: Step[]): number {
 function addTool(stats: Stats, step: ToolStep): void {
   stats.toolCalls++;
   if (step.status === 'error') stats.errors++;
-  if (step.category === 'bash') {
+  if (step.status === 'declined') stats.declined++;
+  else if (step.category === 'bash') {
     stats.commands++;
     if (step.status === 'error') stats.commandsFailed++;
   }
@@ -104,6 +108,7 @@ export function mergeSubagent(into: Stats, sub: Stats): void {
   into.commands += sub.commands;
   into.commandsFailed += sub.commandsFailed;
   into.errors += sub.errors;
+  into.declined += sub.declined;
   for (const [path, c] of Object.entries(sub.files)) {
     const f = (into.files[path] ??= { added: 0, removed: 0 });
     f.added += c.added;

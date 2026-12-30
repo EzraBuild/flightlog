@@ -12,6 +12,8 @@ export interface Summary {
   commandsFailed: number;
   /** Failed tool calls plus error events. */
   errors: number;
+  /** Tool calls that never ran: declined, blocked or denied. */
+  declined: number;
   prompts: number;
   steps: number;
   subagents: number;
@@ -51,6 +53,7 @@ export function summarize(session: Session, agents: Record<string, AgentInfo>): 
     commands: stats.commands,
     commandsFailed: stats.commandsFailed,
     errors: stats.errors,
+    declined: stats.declined,
     prompts: stats.prompts,
     steps: stats.steps,
     subagents: countSubagents(session, agents),
@@ -85,7 +88,7 @@ export function costWords({ costUsd, unpriced }: Usage): string {
   return costUsd === 0 ? 'cost unknown' : `${formatUsd(costUsd)} or more`;
 }
 
-/** "Changed 12 files (+340 −90), ran 23 commands (2 failed), 41m 05s, ~$1.20" */
+/** "Changed 12 files (+340 −90), ran 23 commands (2 failed), 1 call declined, 41m 05s, ~$1.20" */
 export function headline(s: Summary): string {
   const parts: string[] = [];
   parts.push(
@@ -97,6 +100,7 @@ export function headline(s: Summary): string {
     const failed = s.commandsFailed > 0 ? ` (${formatCount(s.commandsFailed)} failed)` : '';
     parts.push(`ran ${plural(s.commands, 'command')}${failed}`);
   } else parts.push('ran no commands');
+  if (s.declined > 0) parts.push(`${plural(s.declined, 'call')} declined`);
   if (s.activeMs > 0) parts.push(formatDuration(s.activeMs));
   const tokens = totalTokens(s.usage);
   if (tokens > 0) {

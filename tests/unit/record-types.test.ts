@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { labelOf } from '../../src/core/describe';
+import { computeStats } from '../../src/core/stats';
 import { loadSession } from '../../src/node/load';
 
 const file = path.join(
@@ -27,16 +28,21 @@ describe('every kind of record seen in real Claude Code logs', () => {
     expect(s.meta.title).toBe('Tidy up the config loader.');
   });
 
-  it('shows a declined call once, as its tool step with the reason', async () => {
+  it('shows a declined call once, as declined with the reason, and not as an error', async () => {
     const s = await loadSession({ agent: 'claude-code', file, idHint: 'records' });
     expect(s.warnings.skipped['declined-call']).toBe(2);
     const deploys = s.steps.filter((x) => x.kind === 'tool' && x.toolId === 'toolu_deploy');
     expect(deploys).toHaveLength(1);
     expect(deploys[0]).toMatchObject({
       name: 'Bash',
-      status: 'error',
+      status: 'declined',
+      declinedBy: 'auto-mode',
       output: { text: 'The tool call was declined: deploying needs approval.' },
     });
+    // It never ran, so it has no run time and no exit code.
+    expect(deploys[0]).not.toHaveProperty('durationMs');
+    expect(deploys[0]).not.toHaveProperty('exitCode');
+    expect(computeStats(s.steps)).toMatchObject({ declined: 1, errors: 0, commands: 0 });
   });
 
   it('shows the system events people need, with a clear name, and skips the rest', async () => {

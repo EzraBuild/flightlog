@@ -20,7 +20,7 @@ export const searchTextFile = (home: string, key: string): string =>
 import { mapLimit } from './subagents.js';
 
 /** Raise this when parsing, stats or prices change, so old caches are rebuilt. */
-export const INDEX_VERSION = 6;
+export const INDEX_VERSION = 7;
 
 interface CacheEntry {
   print: string;

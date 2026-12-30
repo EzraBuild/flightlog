@@ -61,7 +61,12 @@ export function SummaryPanel({ detail }: { detail: SessionDetail }) {
         >
           {formatCount(s.commands)}
         </Stat>
-        <Stat label="Errors" note={`in ${plural(s.steps, 'step')}`}>
+        <Stat
+          label="Errors"
+          note={
+            s.declined > 0 ? plural(s.declined, 'declined call') : `in ${plural(s.steps, 'step')}`
+          }
+        >
           <span className={s.errors > 0 ? 'bad' : undefined}>{formatCount(s.errors)}</span>
         </Stat>
         <Stat label="Tokens" note={`${formatCompact(s.usage.output)} output`}>

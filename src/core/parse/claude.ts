@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { clip, emptyUsage, type Session, type Step, type ToolStep, type Usage } from '../model.js';
+import {
+  clip,
+  emptyUsage,
+  type DeclinedBy,
+  type Session,
+  type Step,
+  type ToolStep,
+  type Usage,
+} from '../model.js';
 import {
   clipJson,
   emptySeen,
@@ -152,6 +160,32 @@ export function resultText(content: unknown): string {
     else parts.push(`[${String(b.type)}]`);
   }
   return parts.join('\n');
+}
+
+/**
+ * What Claude Code's `toolDenialKind` says about a tool result: the call never
+ * ran, or it was stopped. It sits on the record that holds the result (seen in
+ * logs since September 2026). Null when the record has none.
+ */
+export function denialOf(
+  kind: unknown,
+): { status: 'declined'; by: DeclinedBy } | { status: 'interrupted' } | null {
+  if (typeof kind !== 'string' || !kind) return null;
+  switch (kind) {
+    case 'interrupted':
+    case 'cancelled':
+      return { status: 'interrupted' };
+    case 'user-rejected':
+      return { status: 'declined', by: 'person' };
+    case 'automode-blocked':
+      return { status: 'declined', by: 'auto-mode' };
+    case 'automode-unavailable':
+      return { status: 'declined', by: 'auto-mode-unavailable' };
+    case 'permission-rule':
+      return { status: 'declined', by: 'rule' };
+    default:
+      return { status: 'declined', by: 'other' };
+  }
 }
 
 const INTERRUPT_RE = /^\[Request interrupted by user[^\]]*\]$/;
@@ -314,7 +348,14 @@ export class ClaudeParser implements LineParser {
       if (block.type === 'tool_result') {
         const tr = ToolResultBlock.safeParse(block);
         if (tr.success) {
-          this.toolResult(tr.data, resultIndex === 0 ? rec.toolUseResult : undefined, ts);
+          // The record's own fields describe its first result.
+          const first = resultIndex === 0;
+          this.toolResult(
+            tr.data,
+            first ? rec.toolUseResult : undefined,
+            first ? raw.toolDenialKind : undefined,
+            ts,
+          );
           resultIndex++;
         }
       } else if (block.type === 'text') {
@@ -545,6 +586,7 @@ export class ClaudeParser implements LineParser {
   private toolResult(
     tr: z.infer<typeof ToolResultBlock>,
     toolUseResult: unknown,
+    denialKind: unknown,
     ts: number | null,
   ): void {
     const step = this.b.tool(tr.tool_use_id);
@@ -556,15 +598,22 @@ export class ClaudeParser implements LineParser {
     const text = resultText(tr.content);
     step.output = clip(text);
     const meta = isRecord(toolUseResult) ? toolUseResult : undefined;
-    if (meta?.interrupted === true) step.status = 'interrupted';
+    const denial = denialOf(denialKind);
+    delete step.declinedBy;
+    if (denial) {
+      step.status = denial.status;
+      if (denial.status === 'declined') step.declinedBy = denial.by;
+    } else if (meta?.interrupted === true) step.status = 'interrupted';
     else if (tr.is_error) step.status = 'error';
     else step.status = 'ok';
-    if (step.category === 'bash') {
+    if (step.category === 'bash' && step.status !== 'declined') {
       const m = /^Exit code (-?\d+)/m.exec(text);
       if (m) step.exitCode = Number(m[1]);
       else if (step.status === 'ok') step.exitCode = 0;
     }
-    if (ts !== null && step.ts !== null && ts >= step.ts) step.durationMs = ts - step.ts;
+    // A declined call never ran: the time until the answer is not run time.
+    if (step.status !== 'declined' && ts !== null && step.ts !== null && ts >= step.ts)
+      step.durationMs = ts - step.ts;
     const rawInput = this.rawInputs.get(tr.tool_use_id);
     this.rawInputs.delete(tr.tool_use_id);
     // Failed or interrupted edits change nothing. Commands may still have changed files.
