@@ -39,7 +39,7 @@ Last updated: 2026-12-30
 - Local server: answers only to its own address, refuses requests from other websites, and the page can load or contact nothing else.
 
 ## Not done
-- Browser checks were done in the installed Chrome through Playwright, at 1440, 1024 and 390 px with a clean console. Claude in Chrome could not open local addresses on 2026-12-17 and was not connected on 2026-12-19 and 2026-12-23.
+- Browser checks were done in the installed Chrome through Playwright, at 1440, 1024 and 390 px with a clean console. Claude in Chrome could not open local addresses on 2026-12-17 and was not connected on 2026-12-19, 2026-12-23 and 2026-12-30.
 
 ## Risks
 - "Everything" still reads every main log for command output and diffs (4.6 to 7.3 s on 3.2 GB). Output and diffs inside subagents are not searched; their prompts, messages, commands and files are.
@@ -54,8 +54,9 @@ Last updated: 2026-12-30
 ## Ezra must decide or do
 - **Optional:** buy flightreel.dev ($11.18 a year on 2026-12-17). Not bought.
 - **Trademark check** (first pass, 2026-12-25, not legal advice): USPTO has no FLIGHTREEL in any class; FLIGHT REEL (kites, class 28) is dead; the closest live mark is FLYREEL (LexisNexis Risk Solutions, classes 9 and 42, AI software for insurance and financial services, registered 2026-10-06). EUIPO, TMview, UK IPO and WIPO could not be searched automatically (bot checks, a CAPTCHA, pages that need JavaScript): search FLIGHTREEL, FLIGHT REEL and FLYREEL in classes 9 and 42 there by hand. Others using the name: a dormant aviation news site on flightreel.com and a small drone-video app on GitHub. Read so far: low to medium risk.
+- **Not on npm yet:** `main` has changes after 0.1.1: calls that never ran show as declined (#75), the `declined-call` record (#73) and newer dev tools (#72). They reach `npx flightreel` users with the next release; check the prices in `src/core/pricing.ts` first.
 - **Each npm release:** bump the version in `package.json` and `src/core/version.ts`, merge, then run `npm login` (logins expire; an expired one makes `npm publish` answer 404) and `npm publish` yourself from an up-to-date `main` in your own terminal: npm asks you to approve each publish in the browser.
-- **Launch posts:** drafts in `docs/launch/`, nothing posted. Read each subreddit's rules on the day. The drafts link only to the site; the repo can be linked too now that it is public.
+- **Launch posts:** drafts in `docs/launch/`, nothing posted. Read each subreddit's rules on the day. The drafts link the site and the repo.
 - **GitHub billing:** Actions jobs on the private repo stopped because of a failed payment or the spending limit. The public repo no longer needs paid minutes, but anything else on that account that does will stay blocked until it is fixed in Settings → Billing & plans.
 - **Hosting:** the landing page is now on Cloudflare Pages (free plan). The old copy on Vercel is on the Hobby plan, which Vercel's terms limit to personal, non-commercial use (https://vercel.com/terms); keep it or remove it. A custom domain (such as flightreel.dev) can be added to the Cloudflare Pages project once bought.
 - **Real credentials in your own logs:** while testing redaction, real-looking keys and tokens were found in the dev machine's session logs (not checked whether they still work). Rotate any that are still in use.
