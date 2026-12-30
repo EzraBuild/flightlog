@@ -31,7 +31,7 @@ function bodyHeight(step: Step): number {
       return n + CODE_FRAME + Math.min(lines + 1, DIFF_PREVIEW + 2) * LINE;
     }, 0);
   }
-  if (step.category !== 'bash' && step.status !== 'error') return 0;
+  if (step.category !== 'bash' && step.status !== 'error' && step.status !== 'declined') return 0;
   const lines = step.output?.text.split('\n', OUTPUT_PREVIEW + 1).length ?? 0;
   return lines ? CODE_FRAME + Math.min(lines, OUTPUT_PREVIEW + 1) * LINE : 0;
 }

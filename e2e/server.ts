@@ -3,10 +3,11 @@
  *
  * - demo: 16 sessions from three agents
  * - empty: no logs at all
- * - trouble: demo plus a damaged log, an unreadable one, an unreadable folder and no cache
+ * - trouble: demo plus a damaged log, an unreadable one, an unreadable folder, no cache and
+ *   the log with every kind of record (tests/fixtures/claude/-home-dev-records)
  * - live: demo again, for tests that write to the logs
  */
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -39,6 +40,14 @@ if (scenario === 'trouble') {
   writeFileSync(path.join(home.codex, 'sessions'), 'a file where the folder should be');
   cache = path.join(root, 'cache-is-a-file');
   writeFileSync(cache, '');
+  const records = '../tests/fixtures/claude/-home-dev-records';
+  cpSync(
+    path.join(import.meta.dirname, records),
+    path.join(home.claude, 'projects', path.basename(records)),
+    {
+      recursive: true,
+    },
+  );
 }
 
 Object.assign(process.env, {

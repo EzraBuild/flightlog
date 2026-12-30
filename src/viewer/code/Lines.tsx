@@ -24,11 +24,19 @@ function LineText({ text, tokens }: { text: string; tokens: Token[] | undefined 
   return inColour(tokens);
 }
 
-/** Output or code as plain lines. */
-export function Lines({ lines, lang = null }: { lines: string[]; lang?: string | null }) {
+/** Output or code as plain lines. `wrap` breaks long lines, for prose such as a reason. */
+export function Lines({
+  lines,
+  lang = null,
+  wrap = false,
+}: {
+  lines: string[];
+  lang?: string | null;
+  wrap?: boolean;
+}) {
   const tokens = useHighlight(lang ? lines.join('\n') : '', lang);
   return (
-    <div className="code">
+    <div className={wrap ? 'code wrap' : 'code'}>
       <pre>
         {lines.map((l, i) => (
           <span key={i} className="line">

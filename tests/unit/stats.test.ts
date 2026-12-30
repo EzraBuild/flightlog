@@ -58,6 +58,7 @@ describe('computeStats', () => {
     expect(Object.keys(st.files)).toHaveLength(2);
     expect(lineTotals(st)).toEqual({ added: 8, removed: 1 });
     expect(Object.keys(st.usage).sort()).toEqual(['claude-haiku-5-5', 'claude-opus-5-5']);
+    expect(st.declined).toBe(0);
     // The subagent's prompt came from the agent, so it is not a user prompt.
     expect(st.prompts).toBe(s.steps.filter((x) => x.kind === 'prompt').length);
   });

@@ -92,7 +92,14 @@ export interface FileChange {
 export type ToolCategory =
   'bash' | 'edit' | 'write' | 'read' | 'search' | 'web' | 'mcp' | 'agent' | 'todo' | 'other';
 
-export type ToolStatus = 'ok' | 'error' | 'interrupted' | 'pending';
+/** `declined`: the call never ran (see `DeclinedBy`). It is not an error. */
+export type ToolStatus = 'ok' | 'error' | 'declined' | 'interrupted' | 'pending';
+
+/**
+ * What kept a tool call from running: the person said no, auto mode blocked it,
+ * auto mode could not check it, a permission rule denied it, or something else.
+ */
+export type DeclinedBy = 'person' | 'auto-mode' | 'auto-mode-unavailable' | 'rule' | 'other';
 
 /** Text that may have been cut to keep memory bounded. */
 export interface Clipped {
@@ -146,6 +153,8 @@ export interface ToolStep extends StepBase {
   input: Clipped;
   output?: Clipped;
   status: ToolStatus;
+  /** Set when `status` is `declined`. */
+  declinedBy?: DeclinedBy;
   exitCode?: number;
   durationMs?: number;
   /** Files changed by this step (edits, patches, commands with known diffs). */

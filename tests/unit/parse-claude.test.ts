@@ -123,6 +123,61 @@ describe('Claude Code parser', () => {
 });
 
 describe('Claude Code parser edge cases', () => {
+  it('tells calls that never ran or were stopped from failed ones', async () => {
+    const { ClaudeParser, denialOf } = await import('../../src/core/parse/claude');
+    expect(denialOf('user-rejected')).toEqual({ status: 'declined', by: 'person' });
+    expect(denialOf('automode-blocked')).toEqual({ status: 'declined', by: 'auto-mode' });
+    expect(denialOf('automode-unavailable')).toEqual({
+      status: 'declined',
+      by: 'auto-mode-unavailable',
+    });
+    expect(denialOf('permission-rule')).toEqual({ status: 'declined', by: 'rule' });
+    expect(denialOf('a-newer-kind')).toEqual({ status: 'declined', by: 'other' });
+    expect(denialOf('interrupted')).toEqual({ status: 'interrupted' });
+    expect(denialOf('cancelled')).toEqual({ status: 'interrupted' });
+    for (const none of [undefined, null, '', 3, {}]) expect(denialOf(none)).toBeNull();
+
+    const p = new ClaudeParser({ file: 'x.jsonl', fallbackSessionId: 'abc' });
+    const line = (o: object) => p.push(JSON.stringify({ sessionId: 'abc', ...o }), 1);
+    const call = (id: string, sec: number) =>
+      line({
+        type: 'assistant',
+        uuid: `a-${id}`,
+        timestamp: `2026-01-01T00:00:${String(sec).padStart(2, '0')}Z`,
+        message: {
+          id: `m-${id}`,
+          role: 'assistant',
+          content: [{ type: 'tool_use', id, name: 'Bash', input: { command: `run ${id}` } }],
+        },
+      });
+    const result = (id: string, sec: number, extra: object) =>
+      line({
+        type: 'user',
+        uuid: `u-${id}`,
+        timestamp: `2026-01-01T00:00:${String(sec).padStart(2, '0')}Z`,
+        message: {
+          role: 'user',
+          content: [
+            { type: 'tool_result', tool_use_id: id, content: 'Exit code 1', is_error: true },
+          ],
+        },
+        toolUseResult: 'Error',
+        ...extra,
+      });
+    call('t1', 1);
+    result('t1', 9, { toolDenialKind: 'user-rejected' });
+    call('t2', 10);
+    result('t2', 11, { toolDenialKind: 'interrupted' });
+    call('t3', 12);
+    result('t3', 13, {});
+    const tools = p.finish().steps.filter((s): s is ToolStep => s.kind === 'tool');
+    expect(tools.map((t) => [t.status, t.declinedBy, t.exitCode, t.durationMs])).toEqual([
+      ['declined', 'person', undefined, undefined],
+      ['interrupted', undefined, 1, 1000],
+      ['error', undefined, 1, 1000],
+    ]);
+  });
+
   it('names a session that only ran a slash command', async () => {
     const { ClaudeParser } = await import('../../src/core/parse/claude');
     const p = new ClaudeParser({ file: 'x.jsonl', fallbackSessionId: 'abc' });

@@ -13,6 +13,7 @@ import {
 import {
   totalTokens,
   type Clipped,
+  type DeclinedBy,
   type FileChange,
   type Step,
   type ToolStep,
@@ -46,8 +47,9 @@ const shorten = (text: string): string => {
   return cut.join('\n').trimEnd();
 };
 
-/** Tools whose result is worth seeing without opening the step. */
-const showsOutput = (s: ToolStep): boolean => s.category === 'bash' || s.status === 'error';
+/** Tools whose result is worth seeing without opening the step: it says why it failed or did not run. */
+const showsOutput = (s: ToolStep): boolean =>
+  s.category === 'bash' || s.status === 'error' || s.status === 'declined';
 
 /** The lines of one part of a step that are on screen now. */
 function useWindow(lines: string[], size: number, level: Level, fromEnd = false): Window {
@@ -155,7 +157,8 @@ function Output({ step, level, actions, label }: PartProps & { label?: string })
     <div className="part">
       {label && <p className="label part-label">{label}</p>}
       {start > 0 && more}
-      <Lines lines={lines.slice(start, end)} />
+      {/* Why a call did not run is a sentence or two, not terminal output. */}
+      <Lines lines={lines.slice(start, end)} wrap={step.status === 'declined'} />
       {start === 0 && more}
       {end === lines.length && <Cut clipped={step.output!} />}
     </div>
@@ -309,6 +312,15 @@ const STATUS: Partial<Record<ToolStep['status'], string>> = {
   pending: 'Running',
 };
 
+/** Why a call never ran: the badge, and a sentence for its tooltip. */
+const DECLINED: Record<DeclinedBy, [string, string]> = {
+  person: ['Declined', 'The person said no, so this call did not run.'],
+  'auto-mode': ['Blocked by auto mode', 'Auto mode blocked this call, so it did not run.'],
+  'auto-mode-unavailable': ['Not run', 'Auto mode could not check this call, so it did not run.'],
+  rule: ['Denied by a rule', 'A permission rule denied this call, so it did not run.'],
+  other: ['Not run', 'This call did not run.'],
+};
+
 function Facts({ step }: { step: Step }) {
   const { usage } = step;
   const tokens = usage ? totalTokens(usage) : 0;
@@ -344,6 +356,14 @@ function Badge({ step }: { step: Step }): ReactNode {
   if (step.status === 'error') {
     const code = step.exitCode;
     return <span className="label badge bad">{code ? `Failed, exit ${code}` : 'Failed'}</span>;
+  }
+  if (step.status === 'declined') {
+    const [text, why] = DECLINED[step.declinedBy ?? 'other'];
+    return (
+      <span className="label badge" title={why}>
+        {text}
+      </span>
+    );
   }
   const text = STATUS[step.status] ?? (isSingle(step) ? OP_NOTE[step.changes[0]!.op] : '');
   return text ? <span className="label badge">{text}</span> : null;
